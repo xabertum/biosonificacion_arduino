@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guía de montaje de biosonificación</title>
-<meta name="claude:search" content="Guía paso a paso para montar en una protoboard un sensor de planta con un NE555, un Arduino UNO WiFi Rev2 y una salida MIDI DIN. Un esquema interactivo dibuja la protoboard agujero por agujero y va añadiendo cables y componentes en cada paso. Incluye tabla de conexiones, avisos y prueba con Ableton Live.">
+<meta name="claude:search" content="Guía paso a paso para montar en una protoboard de 830 puntos con carriles cortados en el centro un sensor de planta con un NE555, un Arduino UNO WiFi Rev2 y una salida MIDI DIN. Un esquema interactivo dibuja la protoboard agujero por agujero y va añadiendo cables y componentes en cada paso. Incluye tabla de conexiones, avisos y prueba con Ableton Live.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -82,7 +82,7 @@ th{font-weight:600;color:var(--soft)}
 <div>
 <h2>Antes de enchufar</h2>
 <ul class="warn">
-<li><b>Mira las rayas de tu protoboard.</b> Aquí las líneas exteriores son GND (azul) y las interiores +5 V (rojo), arriba y abajo. Si la tuya está al revés, respeta lo que pone en tu placa y cambia los cables de alimentación.</li>
+<li><b>Colócala con la raya roja arriba del todo</b>, como en el dibujo (la placa Seeed TP-004 de BricoGeek): arriba el carril + es el exterior y el − el interior; abajo, el + es el interior y el − el exterior.</li><li><b>Los agujeros de los carriles no caen justo debajo de cada columna</b>: van en grupos de 5 con huecos. Cuando la guía dice "carril +, col. 51", usa el agujero del carril más cercano a esa columna.</li>
 <li><b>Tu protoboard corta los carriles por la mitad</b> (en la columna 30). Por eso el paso 1 lleva cuatro puentes de la columna 28 a la 32: sin ellos, la mitad izquierda (el 555) se quedaría sin corriente.</li>
 <li><b>El 555 tiene sentido.</b> La muesca o el punto va a la izquierda; la patilla 1 queda abajo a la izquierda, en <code>f10</code>.</li>
 <li><b>El condensador de 47 µF tiene polaridad.</b> La pata corta, junto a la franja con "−", va al carril azul.</li>
@@ -103,7 +103,7 @@ th{font-weight:600;color:var(--soft)}
 {
 const P=19,X0=40,oy=230;
 const X=c=>X0+(c-1)*P;
-const R={'-T':oy+20,'+T':oy+38,a:oy+70,b:oy+89,c:oy+108,d:oy+127,e:oy+146,f:oy+184,g:oy+203,h:oy+222,i:oy+241,j:oy+260,'+B':oy+292,'-B':oy+310};
+const R={'+T':oy+20,'-T':oy+38,a:oy+70,b:oy+89,c:oy+108,d:oy+127,e:oy+146,f:oy+184,g:oy+203,h:oy+222,i:oy+241,j:oy+260,'+B':oy+292,'-B':oy+310};
 const H=(r,c)=>[X(c),R[r]];
 const C={red:'#e0312b',blk:'#222',yel:'#ffcc1a',blu:'#2f7de1',grn:'#2fa35a',wht:'#cfd6d2'};
 
@@ -111,7 +111,7 @@ const C={red:'#e0312b',blk:'#222',yel:'#ffcc1a',blu:'#2f7de1',grn:'#2fa35a',wht:
 let base='';
 base+=`<rect x="22" y="${oy}" width="1006" height="330" rx="10" fill="#f6f6f2" stroke="#c9c9c0"/>`;
 base+=`<rect x="22" y="${oy+157}" width="1006" height="16" fill="#e3e3dc"/>`;
-[[oy+8,'#3a6fd8'],[oy+50,'#e0312b'],[oy+280,'#e0312b'],[oy+322,'#3a6fd8']].forEach(([y,c])=>base+=`<line x1="32" x2="1018" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2"/>`);
+[[oy+8,'#e0312b'],[oy+50,'#3a6fd8'],[oy+280,'#e0312b'],[oy+322,'#3a6fd8']].forEach(([y,c])=>base+=`<line x1="32" x2="${X(29.4)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2"/><line x1="${X(30.6)}" x2="1018" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2"/>`);
 let holes='';
 for(let c=1;c<=52;c++){
   for(const r of ['-T','+T','a','b','c','d','e','f','g','h','i','j','+B','-B'])holes+=`<rect x="${X(c)-3.5}" y="${R[r]-3.5}" width="7" height="7" rx="1.5" fill="#55574f"/>`;
@@ -119,7 +119,7 @@ for(let c=1;c<=52;c++){
 }
 base+=holes;
 'abcdefghij'.split('').forEach(r=>base+=`<text x="${X(1)-13}" y="${R[r]+4}" font-size="11" fill="#7a7c72" text-anchor="middle">${r}</text>`);
-base+=`<text x="${X(1)-13}" y="${R['-T']+4}" font-size="13" font-weight="700" fill="#3a6fd8" text-anchor="middle">−</text><text x="${X(1)-13}" y="${R['+T']+4}" font-size="13" font-weight="700" fill="#e0312b" text-anchor="middle">+</text><text x="${X(1)-13}" y="${R['+B']+4}" font-size="13" font-weight="700" fill="#e0312b" text-anchor="middle">+</text><text x="${X(1)-13}" y="${R['-B']+4}" font-size="13" font-weight="700" fill="#3a6fd8" text-anchor="middle">−</text>`;
+base+=`<text x="${X(1)-13}" y="${R['+T']+4}" font-size="13" font-weight="700" fill="#e0312b" text-anchor="middle">+</text><text x="${X(1)-13}" y="${R['-T']+4}" font-size="13" font-weight="700" fill="#3a6fd8" text-anchor="middle">−</text><text x="${X(1)-13}" y="${R['+B']+4}" font-size="13" font-weight="700" fill="#e0312b" text-anchor="middle">+</text><text x="${X(1)-13}" y="${R['-B']+4}" font-size="13" font-weight="700" fill="#3a6fd8" text-anchor="middle">−</text>`;
 
 // ---------- planta ----------
 let plant=`<path d="M300 205 C 290 150 200 120 160 95" stroke="#3f7a3a" stroke-width="5" fill="none"/>
@@ -190,8 +190,8 @@ const parts=[
 {s:1,n:'Cable negro GND',a:'Arduino GND',b:'carril − inferior, col. 52',g:wire([H('-B',52),[X(52),570],[1236,570],[1236,995],[pGND[0],995],pGND],C.blk)},
 {s:1,n:'Puente rojo',a:'carril + superior, col. 1',b:'carril + inferior, col. 1',g:wire([H('+T',1),H('+B',1)],C.red)},
 {s:1,n:'Puente negro',a:'carril − superior, col. 2',b:'carril − inferior, col. 2',g:wire([H('-T',2),H('-B',2)],C.blk)},
-{s:1,n:'Puente rojo (salvar el corte)',a:'carril + superior, col. 28',b:'carril + superior, col. 32',g:arc(H('+T',28),H('+T',32),X(30),R['+T']+16,C.red)},
-{s:1,n:'Puente negro (salvar el corte)',a:'carril − superior, col. 28',b:'carril − superior, col. 32',g:arc(H('-T',28),H('-T',32),X(30),R['-T']-16,C.blk)},
+{s:1,n:'Puente rojo (salvar el corte)',a:'carril + superior, col. 28',b:'carril + superior, col. 32',g:arc(H('+T',28),H('+T',32),X(30),R['+T']-16,C.red)},
+{s:1,n:'Puente negro (salvar el corte)',a:'carril − superior, col. 28',b:'carril − superior, col. 32',g:arc(H('-T',28),H('-T',32),X(30),R['-T']+16,C.blk)},
 {s:1,n:'Puente rojo (salvar el corte)',a:'carril + inferior, col. 28',b:'carril + inferior, col. 32',g:arc(H('+B',28),H('+B',32),X(30),R['+B']-16,C.red)},
 {s:1,n:'Puente negro (salvar el corte)',a:'carril − inferior, col. 28',b:'carril − inferior, col. 32',g:arc(H('-B',28),H('-B',32),X(30),R['-B']+16,C.blk)},
 {s:1,n:'Condensador 47 µF',a:'carril + superior, col. 4 (pata larga)',b:'carril − superior, col. 5 (pata corta)',g:`<path d="M${X(4)} ${R['+T']} L${X(4)+4} ${oy-12} M${X(5)} ${R['-T']} L${X(5)} ${oy-12}" stroke="#9aa0a6" stroke-width="2.5" fill="none"/><rect x="${X(4)-8}" y="${oy-52}" width="34" height="42" rx="6" fill="#1f3e8a"/><rect x="${X(4)+16}" y="${oy-52}" width="8" height="42" fill="#c6d0e8"/>`+T(X(4)+9,oy-58,'47 µF',{s:13,c:'#fff'})+end(H('+T',4))+end(H('-T',5))},
