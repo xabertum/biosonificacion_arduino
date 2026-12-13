@@ -83,7 +83,7 @@ th{font-weight:600;color:var(--soft)}
 <h2>Antes de enchufar</h2>
 <ul class="warn">
 <li><b>Mira las rayas de tu protoboard.</b> Aquí las líneas exteriores son GND (azul) y las interiores +5 V (rojo), arriba y abajo. Si la tuya está al revés, respeta lo que pone en tu placa y cambia los cables de alimentación.</li>
-<li><b>Algunas protoboards cortan los carriles por la mitad</b> (hacia la columna 30). Si en tu placa la línea roja o azul tiene un hueco en el centro, une las dos mitades con un cable corto, o los carriles de la derecha quedarán sin corriente.</li>
+<li><b>Tu protoboard corta los carriles por la mitad</b> (en la columna 30). Por eso el paso 1 lleva cuatro puentes de la columna 28 a la 32: sin ellos, la mitad izquierda (el 555) se quedaría sin corriente.</li>
 <li><b>El 555 tiene sentido.</b> La muesca o el punto va a la izquierda; la patilla 1 queda abajo a la izquierda, en <code>f10</code>.</li>
 <li><b>El condensador de 47 µF tiene polaridad.</b> La pata corta, junto a la franja con "−", va al carril azul.</li>
 <li><b>El conector DIN:</b> los números de pin suelen venir grabados en el plástico. Fíate de eso antes que del dibujo. Si no llega MIDI, intercambia los cables de los pines 4 y 5; no se rompe nada.</li>
@@ -190,6 +190,10 @@ const parts=[
 {s:1,n:'Cable negro GND',a:'Arduino GND',b:'carril − inferior, col. 52',g:wire([H('-B',52),[X(52),570],[1236,570],[1236,995],[pGND[0],995],pGND],C.blk)},
 {s:1,n:'Puente rojo',a:'carril + superior, col. 1',b:'carril + inferior, col. 1',g:wire([H('+T',1),H('+B',1)],C.red)},
 {s:1,n:'Puente negro',a:'carril − superior, col. 2',b:'carril − inferior, col. 2',g:wire([H('-T',2),H('-B',2)],C.blk)},
+{s:1,n:'Puente rojo (salvar el corte)',a:'carril + superior, col. 28',b:'carril + superior, col. 32',g:arc(H('+T',28),H('+T',32),X(30),R['+T']+16,C.red)},
+{s:1,n:'Puente negro (salvar el corte)',a:'carril − superior, col. 28',b:'carril − superior, col. 32',g:arc(H('-T',28),H('-T',32),X(30),R['-T']-16,C.blk)},
+{s:1,n:'Puente rojo (salvar el corte)',a:'carril + inferior, col. 28',b:'carril + inferior, col. 32',g:arc(H('+B',28),H('+B',32),X(30),R['+B']-16,C.red)},
+{s:1,n:'Puente negro (salvar el corte)',a:'carril − inferior, col. 28',b:'carril − inferior, col. 32',g:arc(H('-B',28),H('-B',32),X(30),R['-B']+16,C.blk)},
 {s:1,n:'Condensador 47 µF',a:'carril + superior, col. 4 (pata larga)',b:'carril − superior, col. 5 (pata corta)',g:`<path d="M${X(4)} ${R['+T']} L${X(4)+4} ${oy-12} M${X(5)} ${R['-T']} L${X(5)} ${oy-12}" stroke="#9aa0a6" stroke-width="2.5" fill="none"/><rect x="${X(4)-8}" y="${oy-52}" width="34" height="42" rx="6" fill="#1f3e8a"/><rect x="${X(4)+16}" y="${oy-52}" width="8" height="42" fill="#c6d0e8"/>`+T(X(4)+9,oy-58,'47 µF',{s:13,c:'#fff'})+end(H('+T',4))+end(H('-T',5))},
 {s:1,n:'Condensador 0,1 µF (104)',a:'carril + superior, col. 7',b:'carril − superior, col. 8',g:cer(H('+T',7),H('-T',8),'104',[X(7)+9,oy-18])},
 // paso 2 MIDI
@@ -228,7 +232,7 @@ svg.innerHTML=`<rect width="1250" height="1000" fill="#1b4a36"/>`+plant+base+din
 // ---------- pasos ----------
 const steps=[
 {t:'Ver todo',b:'<p>El montaje completo. Elige un paso para ver solo lo que se añade en él; lo de pasos anteriores queda atenuado.</p>'},
-{t:'1. Alimentación de la protoboard',b:'<ul><li>Cable rojo de <b>5V</b> del Arduino al carril <b>+</b> inferior (columna 51).</li><li>Cable negro de <b>GND</b> al carril <b>−</b> inferior (columna 52).</li><li>Une los carriles de arriba y abajo: rojo en la columna 1, negro en la columna 2.</li><li>47 µF: pata larga al carril + superior (col. 4), pata corta al − superior (col. 5).</li><li>0,1 µF (104): entre + y − superiores (col. 7 y 8).</li></ul><div class="ok">Aún no conectes el USB.</div>'},
+{t:'1. Alimentación de la protoboard',b:'<ul><li>Cable rojo de <b>5V</b> del Arduino al carril <b>+</b> inferior (columna 51).</li><li>Cable negro de <b>GND</b> al carril <b>−</b> inferior (columna 52).</li><li>Une los carriles de arriba y abajo: rojo en la columna 1, negro en la columna 2.</li><li>Tu protoboard corta los carriles en el centro: salva el corte con cuatro puentes cortos de la columna 28 a la 32, uno en cada carril (rojo en los +, negro en los −).</li><li>47 µF: pata larga al carril + superior (col. 4), pata corta al − superior (col. 5).</li><li>0,1 µF (104): entre + y − superiores (col. 7 y 8).</li></ul><div class="ok">Aún no conectes el USB.</div>'},
 {t:'2. Salida MIDI y primera prueba',b:'<ul><li>Puente rojo del carril + inferior a <code>j34</code>.</li><li>220 Ω de <code>h34</code> a <code>h38</code>; cable de <code>j38</code> al <b>pin 4</b> del DIN.</li><li>220 Ω de <code>h41</code> a <code>h45</code>; cable de <code>j45</code> al <b>pin 5</b> del DIN.</li><li>Cable de <code>j41</code> al pin <b>TX→1</b> del Arduino.</li><li>Cable del carril − inferior (col. 47) al <b>pin 2</b> (central) del DIN.</li></ul><div class="ok">Prueba: carga el sketch y conecta el cable MIDI a la Alesis. Al pulsar reset debe sonar la escala en Ableton. Si no suena, intercambia los cables de los pines 4 y 5.</div>'},
 {t:'3. Colocar el NE555',b:'<ul><li>Pínchalo sobre la ranura central, <b>muesca a la izquierda</b>.</li><li>Patillas 1, 2, 3, 4 abajo, en <code>f10</code>–<code>f13</code>.</li><li>Patillas 8, 7, 6, 5 arriba, en <code>e10</code>–<code>e13</code>.</li></ul><div class="ok">Desde aquí, desconecta el USB mientras montas.</div>'},
 {t:'4. Alimentar el 555',b:'<ul><li>Patilla 8: puente de <code>b10</code> al carril + superior.</li><li>Patilla 1: puente de <code>j10</code> al carril − inferior.</li><li>Patilla 4: puente de <code>j13</code> al carril + inferior.</li></ul>'},
