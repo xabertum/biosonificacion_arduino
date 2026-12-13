@@ -1,0 +1,65 @@
+# Biosonificación con Arduino
+
+Convierte las variaciones eléctricas de una planta en notas MIDI que suenan en Ableton Live.
+
+## Cadena de señal
+
+```
+Hojas (electrodos TENS) → NE555 astable → D2 Arduino UNO WiFi Rev2
+→ MIDI DIN (D1/Serial1, 31250 baudios) → Alesis Control HUB (USB) → Ableton Live 12
+```
+
+## Hardware
+
+| Bloque | Componentes |
+|---|---|
+| Sensor | NE555, 2× 100 kΩ, 4,7 nF (472), opcional 10 nF en patilla 5, 47 µF + 0,1 µF de desacoplo, electrodos TENS |
+| MIDI | DIN-5 hembra, 2× 220 Ω, cable MIDI macho-macho, Alesis Control HUB |
+| Luces (fase 2) | NodeMCU ESP32 con WLED, tira WS2812 5 V 3 m, 1000 µF, 330 Ω, power bank |
+
+### Conexiones del 555 (muesca a la izquierda)
+
+| Patilla | Conexión |
+|---|---|
+| 1 | GND |
+| 2 | Puente a 6 + condensador 4,7 nF a GND |
+| 3 | Arduino D2 |
+| 4 | +5 V |
+| 5 | Libre (o 10 nF a GND, recomendado) |
+| 6 | Patilla 2 y electrodo A |
+| 7 | 100 kΩ a +5 V; otra 100 kΩ hacia el electrodo B |
+| 8 | +5 V |
+
+### Conector MIDI (DIN-5 hembra)
+
+| Pin DIN | Conexión |
+|---|---|
+| 2 (central) | GND |
+| 4 | 220 Ω → +5 V |
+| 5 | 220 Ω → D1 (TX, `Serial1`) |
+| 1, 3 | Libres |
+
+Si no llega MIDI, intercambia los cables de los pines 4 y 5.
+
+## Software
+
+1. Arduino IDE → Gestor de placas → instala **Arduino megaAVR Boards** → elige *Arduino UNO WiFi Rev2*.
+2. Abre `biosonificacion_v1/biosonificacion_v1.ino` y cárgalo. No necesita librerías.
+3. Al arrancar suena una escala de prueba por MIDI.
+4. Monitor/Serial Plotter a 115200 para ver el periodo del 555, su media y el valor `z`.
+
+Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (densidad), `NOTA_BASE` y `ESCALA`.
+
+## Ableton Live 12
+
+1. Conecta la Alesis Control HUB al portátil por USB y el cable MIDI del Arduino a su **MIDI IN**.
+2. Ableton → *Settings* → *Link, Tempo & MIDI*: en la entrada de la Control HUB activa **Track** (y *Remote* desactivado).
+3. Crea una pista MIDI con un instrumento (p. ej. *Drift* o un pad de *Wavetable*; mucha reverb queda bien).
+4. En la pista: *MIDI From* → Control HUB, canal 1; *Monitor* → **In** (o arma la pista).
+5. Al reiniciar el Arduino deberías oír la escala de prueba y ver parpadear el indicador MIDI de Ableton.
+
+## Fases
+
+- [x] v1: sensor 555 → notas MIDI
+- [ ] Ajuste fino con la planta real
+- [ ] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2)
