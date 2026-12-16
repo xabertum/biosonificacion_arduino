@@ -65,5 +65,6 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 - Guía de montaje interactiva: `docs/guia-montaje.html` (ábrela en el navegador)
 - `biosonificacion_v2`: el tono sigue a la frecuencia del 555 (más frecuencia = nota más aguda)
 - `biosonificacion_v3`: como la v2 pero con rango fijo de frecuencias (F_MIN = Do3, F_MAX = Do5)
+- `biosonificacion_v4`: la nota es la frecuencia real de la planta × 2^octavas (octavas automáticas entre Do4 y Do5), afinada con pitch bend. En Ableton, Pitch Bend Range del instrumento = 2 semitonos.
 - [ ] Ajuste fino con la planta real
 - [ ] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2)
