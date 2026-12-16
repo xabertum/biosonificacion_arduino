@@ -34,6 +34,9 @@ canvas{display:block;width:100%;height:240px}
 #log{font:13px ui-monospace,Consolas,monospace;color:var(--soft);max-height:110px;overflow:auto;white-space:pre-wrap;margin:0}
 .aviso{background:#3a2a10;border:1px solid #6b4d16;color:#f7d79a;border-radius:10px;padding:10px 14px;font-size:14px;display:none}
 footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
+#ultimas{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
+#ultimas i{font-style:normal;font-weight:650;background:#ffd23f;color:#2a2000;border-radius:8px;padding:4px 10px;font-size:15px}
+#ultimas i:first-child{outline:2px solid #fff3}
 </style>
 </head>
 <body>
@@ -61,6 +64,7 @@ footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
     <div class="tile"><div class="k">Lecturas por segundo</div><div class="v" id="tLps">–</div></div>
   </div>
   <div class="card"><h2>Valor z — lo que dispara las notas<i style="background:var(--green)"></i>z<i style="background:var(--amber)"></i>umbral ±<i style="background:var(--red)"></i>nota</h2><canvas id="zc"></canvas></div>
+  <div class="card"><h2>Últimas notas</h2><div id="ultimas"></div></div>
   <div class="card"><h2>Periodo del 555 (µs)<i style="background:var(--blue)"></i>periodo<i style="background:var(--soft)"></i>media móvil</h2><canvas id="pc"></canvas></div>
   <div class="card"><h2>Mensajes del Arduino</h2><pre id="log"></pre></div>
 </main>
@@ -73,7 +77,11 @@ let total=0, lineas=[], ultimaNota=0;
 let puerto=null, lector=null, escritor=null, cierreEscritura=null, demoTimer=null, corriendo=false;
 const MS_ENTRE_NOTAS=90;
 const NOMBRES=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
-const nombreNota=n=>NOMBRES[n%12]+(Math.floor(n/12)-1);
+const nombreNota=n=>NOMBRES[n%12]+(Math.floor(n/12)-1);   // 60 -> Do4
+// igual que el sketch: grado según z, escala pentatónica desde la nota base (solo para el modo demo)
+const ESCALA=[0,2,4,7,9];
+function notaDemo(z){ let g=Math.max(-10,Math.min(10,Math.round(-z*1.5))); const o=Math.floor(g/5); return 60+o*12+ESCALA[g-o*5]; }
+function mostrarNota(n){ const e=document.createElement('i'); e.textContent=nombreNota(n); const c=$('ultimas'); c.prepend(e); while(c.children.length>16) c.lastChild.remove(); }
 
 function avisar(t){const a=$('aviso');a.textContent=t;a.style.display=t?'block':'none';}
 function logMsg(t){lineas.push(t);if(lineas.length>60)lineas.shift();$('log').textContent=lineas.join('\n');$('log').scrollTop=1e9;}
@@ -85,7 +93,7 @@ function procesar(linea){
   const c=linea.split(',').map(Number), [per,med,z]=c, notaReal=c.length>3?c[3]:null;
   const t=performance.now();
   datos.push({t,per,med,z,nota:notaReal});
-  if(notaReal!==null){ if(notaReal>0){ notas.push(t); total++; ultimaNota=t; } }
+  if(notaReal!==null){ if(notaReal>0){ notas.push(t); total++; ultimaNota=t; mostrarNota(notaReal); } }
   else { const u=parseFloat($('umbral').value)||2.5;
     if(Math.abs(z)>u && t-ultimaNota>MS_ENTRE_NOTAS){ notas.push(t); total++; ultimaNota=t; } }
   const lim=t-200000; while(datos.length&&datos[0].t<lim) datos.shift(); while(notas.length&&notas[0]<lim) notas.shift();
@@ -117,12 +125,12 @@ function demo(){
     const per=base+ruido+(evento>0? 260*Math.sin(evento/40*Math.PI):0); if(evento>0) evento--;
     const med=base+(Math.random()-.5)*4; const z=(per-med)/30;
     const u=parseFloat($('umbral').value)||2.5, sono=Math.abs(z)>u&&performance.now()-ultimaNota>300;
-    const nota=sono?60+[0,2,4,7,9][Math.min(4,Math.floor(Math.abs(z)-u))]+(z<0?-12:0):0;
+    const nota=sono?notaDemo(z):0;
     procesar(per.toFixed(1)+','+med.toFixed(1)+','+z.toFixed(2)+','+nota);
   },50);
 }
 
-function iniciar(txt){ corriendo=true; datos=[];notas=[];total=0;ultimaNota=0;
+function iniciar(txt){ corriendo=true; datos=[];notas=[];total=0;ultimaNota=0; $('ultimas').innerHTML='';
   $('estado').innerHTML='<b>'+txt+'</b>'; $('bConectar').disabled=$('bDemo').disabled=true; $('bParar').disabled=false; $('bCsv').disabled=false; }
 async function parar(){
   corriendo=false; if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
