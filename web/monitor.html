@@ -72,6 +72,8 @@ let notas=[];          // tiempos (ms) de notas estimadas
 let total=0, lineas=[], ultimaNota=0;
 let puerto=null, lector=null, escritor=null, cierreEscritura=null, demoTimer=null, corriendo=false;
 const MS_ENTRE_NOTAS=90;
+const NOMBRES=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const nombreNota=n=>NOMBRES[n%12]+(Math.floor(n/12)-1);
 
 function avisar(t){const a=$('aviso');a.textContent=t;a.style.display=t?'block':'none';}
 function logMsg(t){lineas.push(t);if(lineas.length>60)lineas.shift();$('log').textContent=lineas.join('\n');$('log').scrollTop=1e9;}
@@ -114,7 +116,9 @@ function demo(){
     const ruido=Math.sin(fase)*45+ (Math.random()-.5)*20;
     const per=base+ruido+(evento>0? 260*Math.sin(evento/40*Math.PI):0); if(evento>0) evento--;
     const med=base+(Math.random()-.5)*4; const z=(per-med)/30;
-    procesar(per.toFixed(1)+','+med.toFixed(1)+','+z.toFixed(2));
+    const u=parseFloat($('umbral').value)||2.5, sono=Math.abs(z)>u&&performance.now()-ultimaNota>300;
+    const nota=sono?60+[0,2,4,7,9][Math.min(4,Math.floor(Math.abs(z)-u))]+(z<0?-12:0):0;
+    procesar(per.toFixed(1)+','+med.toFixed(1)+','+z.toFixed(2)+','+nota);
   },50);
 }
 
@@ -154,6 +158,16 @@ function dibujar(){
     g.fillStyle='rgba(239,111,108,.18)'; for(const n of notas) if(n>=t0){ g.fillRect(X(n)-2,8,4,h-30); }
     g.strokeStyle='#6fd08c'; g.lineWidth=1.6; g.beginPath(); vis.forEach((d,i)=>i?g.lineTo(X(d.t),Y(d.z)):g.moveTo(X(d.t),Y(d.z))); g.stroke();
     g.fillStyle='#ef6f6c'; for(const d of vis) if(Math.abs(d.z)>u){ g.beginPath(); g.arc(X(d.t),Y(d.z),3,0,7); g.fill(); }
+    // nombre de la nota en cada pico que la Arduino ha tocado
+    g.font='600 13px system-ui'; g.textAlign='center';
+    let ultX=-1e9;
+    for(const d of vis) if(d.nota>0){ const x=X(d.t), y=Y(d.z);
+      g.fillStyle='#f2b84b'; g.beginPath(); g.arc(x,y,5,0,7); g.fill();
+      if(x-ultX<40) continue; ultX=x;  // evita que los nombres se pisen
+      const txt=nombreNota(d.nota), ty=d.z>=0?y-10:y+20, tw=g.measureText(txt).width+10;
+      g.fillStyle='rgba(15,23,18,.85)'; g.fillRect(x-tw/2,ty-13,tw,17);
+      g.fillStyle='#e8f1ea'; g.fillText(txt,x,ty); }
+    g.textAlign='start';
     if(!vis.length){ g.fillStyle='#9db3a4'; g.font='14px system-ui'; g.fillText('Sin datos todavía',pad+10,h/2); }
   }
   // periodo
