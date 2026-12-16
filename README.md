@@ -64,5 +64,6 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 - Monitor en tiempo real: abre `web/monitor.html` en Chrome o Edge y pulsa "Conectar Arduino"
 - Guía de montaje interactiva: `docs/guia-montaje.html` (ábrela en el navegador)
 - `biosonificacion_v2`: el tono sigue a la frecuencia del 555 (más frecuencia = nota más aguda)
+- `biosonificacion_v3`: como la v2 pero con rango fijo de frecuencias (F_MIN = Do3, F_MAX = Do5)
 - [ ] Ajuste fino con la planta real
 - [ ] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2)
