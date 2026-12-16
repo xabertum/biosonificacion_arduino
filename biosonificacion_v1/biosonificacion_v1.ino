@@ -27,7 +27,7 @@ const bool     PRUEBA_AL_INICIO = true;   // toca una escala al arrancar para pr
 
 const uint16_t MS_POR_MUESTRA   = 40;     // cada cuánto se toma una muestra del periodo
 const uint8_t  N_HISTORIAL      = 24;     // muestras para la media móvil (~1 s)
-const float    UMBRAL_Z         = 2.5;    // sensibilidad: menor = más notas
+const float    UMBRAL_Z         = 1.5;    // sensibilidad: menor = más notas
 const uint16_t MS_ENTRE_NOTAS   = 90;     // separación mínima entre notas
 const uint8_t  NOTA_BASE        = 60;     // Do central (C4)
 
