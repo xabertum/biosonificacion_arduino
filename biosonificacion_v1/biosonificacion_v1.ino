@@ -18,6 +18,7 @@
 */
 
 #include <Arduino.h>
+#include <EEPROM.h>
 
 // ---------------- Ajustes ----------------
 const uint8_t  PIN_555          = 2;
@@ -27,7 +28,8 @@ const bool     PRUEBA_AL_INICIO = true;   // toca una escala al arrancar para pr
 
 const uint16_t MS_POR_MUESTRA   = 40;     // cada cuánto se toma una muestra del periodo
 const uint8_t  N_HISTORIAL      = 24;     // muestras para la media móvil (~1 s)
-const float    UMBRAL_Z         = 1.5;    // sensibilidad: menor = más notas
+const float    UMBRAL_Z         = 1.5;    // sensibilidad por defecto: menor = más notas
+                                           // (se puede cambiar desde la web; se guarda en EEPROM)
 const uint16_t MS_ENTRE_NOTAS   = 90;     // separación mínima entre notas
 const uint8_t  NOTA_BASE        = 60;     // Do central (C4)
 
@@ -115,10 +117,41 @@ void mediaYDesv(float &media, float &desv) {
   desv = sqrt(s2 / llenas);
 }
 
+// ---------------- Umbral ajustable por USB ----------------
+// Comando por el puerto serie (115200): "U2.5" + salto de línea.
+// El valor se guarda en la EEPROM y se mantiene al apagar la placa.
+const int   EE_DIR   = 0;
+const float UMIN = 0.5, UMAX = 10.0;
+float umbralZ = UMBRAL_Z;
+
+void cargarUmbral() {
+  float v; EEPROM.get(EE_DIR, v);
+  if (v >= UMIN && v <= UMAX) umbralZ = v;   // si la EEPROM está vacía, usa el valor por defecto
+}
+void avisarUmbral() { Serial.print(F("# umbral ")); Serial.println(umbralZ, 2); }
+
+char cmd[16]; uint8_t lenCmd = 0;
+void leerComandos() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n' || c == '\r') {
+      cmd[lenCmd] = 0;
+      if (lenCmd > 1 && (cmd[0] == 'U' || cmd[0] == 'u')) {
+        float v = atof(cmd + 1);
+        if (v >= UMIN && v <= UMAX) { umbralZ = v; EEPROM.put(EE_DIR, umbralZ); }
+        else Serial.println(F("# umbral fuera de rango (0.5 a 10)"));
+        avisarUmbral();
+      }
+      lenCmd = 0;
+    } else if (lenCmd < sizeof(cmd) - 1) cmd[lenCmd++] = c;
+  }
+}
+
 // ---------------- Programa ----------------
 unsigned long ultimaMuestra = 0, ultimaNota = 0, ultimoAviso = 0;
 
 void setup() {
+  cargarUmbral();
   Serial.begin(115200);
   Serial1.begin(31250);           // velocidad estándar MIDI
   pinMode(PIN_555, INPUT);
@@ -132,13 +165,14 @@ void setup() {
     }
   }
   if (DEPURAR) {
-    Serial.print(F("# umbral ")); Serial.println(UMBRAL_Z, 2);
+    avisarUmbral();
     Serial.println(F("periodo_us,media_us,z,nota"));
   }
 }
 
 void loop() {
   apagarNotasTerminadas();
+  leerComandos();
 
   unsigned long ahora = millis();
   if (ahora - ultimaMuestra < MS_POR_MUESTRA) return;
@@ -171,7 +205,7 @@ void loop() {
     float z = (periodo - media) / desv;
 
     uint8_t notaTocada = 0;   // 0 = no ha sonado nada en esta muestra
-    if (fabs(z) > UMBRAL_Z && ahora - ultimaNota > MS_ENTRE_NOTAS) {
+    if (fabs(z) > umbralZ && ahora - ultimaNota > MS_ENTRE_NOTAS) {
       // Periodo más corto (frecuencia más alta) -> nota más aguda
       int grado = (int)round(-z * 1.5);
       grado = constrain(grado, -10, 10);

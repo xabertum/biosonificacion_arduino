@@ -44,6 +44,7 @@ footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
     <button id="bDemo">Modo demo</button>
     <button id="bParar" disabled>Desconectar</button>
     <label>Umbral z <input id="umbral" type="number" step="0.1" min="0.5" value="2.5"></label>
+    <button id="bAplicar" disabled title="Envía el umbral a la Arduino y lo guarda en su memoria">Aplicar a la placa</button>
     <label>Ventana <select id="ventana"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="180">3 min</option></select></label>
     <button id="bCsv" disabled>Guardar CSV</button>
   </div>
@@ -63,13 +64,13 @@ footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
   <div class="card"><h2>Periodo del 555 (µs)<i style="background:var(--blue)"></i>periodo<i style="background:var(--soft)"></i>media móvil</h2><canvas id="pc"></canvas></div>
   <div class="card"><h2>Mensajes del Arduino</h2><pre id="log"></pre></div>
 </main>
-<footer>Con el sketch actual las marcas rojas son las notas que la Arduino ha tocado de verdad, y el umbral se lee del propio sketch (<code>UMBRAL_Z</code>). Con un sketch antiguo (3 columnas) las notas se estiman con el umbral de arriba. Si conectas desde aquí, la Arduino se reinicia y suena la escala de prueba.</footer>
+<footer>Con el sketch actual las marcas rojas son las notas que la Arduino ha tocado de verdad, y el umbral se lee de la placa. Para cambiarlo en la placa, escribe el valor y pulsa <b>Aplicar a la placa</b>: se guarda en su memoria y se mantiene aunque la desconectes. Con un sketch antiguo (3 columnas) las notas se estiman con el umbral de arriba. Si conectas desde aquí, la Arduino se reinicia y suena la escala de prueba.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let datos=[];          // {t, per, med, z}
 let notas=[];          // tiempos (ms) de notas estimadas
 let total=0, lineas=[], ultimaNota=0;
-let puerto=null, lector=null, demoTimer=null, corriendo=false;
+let puerto=null, lector=null, escritor=null, cierreEscritura=null, demoTimer=null, corriendo=false;
 const MS_ENTRE_NOTAS=90;
 
 function avisar(t){const a=$('aviso');a.textContent=t;a.style.display=t?'block':'none';}
@@ -95,6 +96,8 @@ async function conectar(){
     await puerto.open({baudRate:115200});
   }catch(e){ avisar('No se pudo abrir el puerto: '+e.message+' — ¿está abierto en otro programa (Arduino IDE, monitor serie)?'); return; }
   avisar(''); iniciar('Conectado al Arduino');
+  const enc=new TextEncoderStream(); cierreEscritura=enc.readable.pipeTo(puerto.writable).catch(()=>{}); escritor=enc.writable.getWriter();
+  $('bAplicar').disabled=false;
   const dec=new TextDecoderStream(); puerto.readable.pipeTo(dec.writable).catch(()=>{});
   lector=dec.readable.getReader(); let buf='';
   try{
@@ -119,6 +122,8 @@ function iniciar(txt){ corriendo=true; datos=[];notas=[];total=0;ultimaNota=0;
   $('estado').innerHTML='<b>'+txt+'</b>'; $('bConectar').disabled=$('bDemo').disabled=true; $('bParar').disabled=false; $('bCsv').disabled=false; }
 async function parar(){
   corriendo=false; if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
+  $('bAplicar').disabled=true;
+  try{ if(escritor){ await escritor.close(); await cierreEscritura; escritor=null; } }catch(e){}
   try{ if(lector){ await lector.cancel(); lector=null; } }catch(e){}
   try{ if(puerto){ await puerto.close(); puerto=null; } }catch(e){}
   $('bConectar').disabled=$('bDemo').disabled=false; $('bParar').disabled=true;
@@ -170,6 +175,13 @@ function dibujar(){
   $('tNotas').textContent=total;
   requestAnimationFrame(dibujar);
 }
+async function aplicar(){
+  const v=parseFloat($('umbral').value);
+  if(!(v>=0.5&&v<=10)){ avisar('El umbral tiene que estar entre 0,5 y 10.'); return; }
+  if(!escritor) return;
+  await escritor.write('U'+v.toFixed(2)+'\n'); logMsg('Enviado a la placa: umbral '+v.toFixed(2));
+}
+$('bAplicar').onclick=aplicar;
 $('bConectar').onclick=conectar; $('bDemo').onclick=demo; $('bParar').onclick=parar; $('bCsv').onclick=csv;
 if(!('serial' in navigator)) avisar('Este navegador no tiene Web Serial: abre el archivo con Google Chrome o Microsoft Edge (el modo demo sí funciona aquí).');
 requestAnimationFrame(dibujar);
