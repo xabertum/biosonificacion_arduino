@@ -2,7 +2,7 @@
   Biosonificación v3 — igual que la v2 pero con RANGO FIJO
   --------------------------------------------------------
   Cada frecuencia da siempre la misma nota: F_MIN = Do3, F_MAX = Do5.
-  Ajustado para el tronco del palo de Brasil (~16,6 Hz con 4,7 nF).
+  Ajustado para el tronco del palo de Brasil (entre ~16 y ~21 Hz con 4,7 nF).
   Si cambias de planta o de condensador, cambia F_MIN y F_MAX
   (con la planta anterior, ~82 Hz, valdría 70 y 95).
 
@@ -44,8 +44,8 @@ const int8_t   GRADOS           = 5;      // grados a cada lado del centro (5 = 
 
 // Rango de frecuencias
 const bool     RANGO_FIJO       = true;   // true = usa F_MIN/F_MAX
-const float    F_MIN            = 15.0;   // Hz (solo con RANGO_FIJO)
-const float    F_MAX            = 20.0;   // Hz (solo con RANGO_FIJO)
+const float    F_MIN            = 14.0;   // Hz (solo con RANGO_FIJO)
+const float    F_MAX            = 28.0;   // Hz (solo con RANGO_FIJO)
 const float    SPAN_MIN         = 0.01;   // rango automático mínimo: 1 % (evita que el ruido mande)
 const float    RELAJAR          = 0.001;  // cuánto se cierra el rango en cada paso (~1 min; más = se adapta antes)
 const float    HISTERESIS       = 0.6;    // en grados: evita que dos notas vecinas se alternen por ruido
@@ -121,7 +121,7 @@ void setup() {
   if (PRUEBA_AL_INICIO)
     for (int g = 0; g <= LARGO_ESCALA; g++) { uint8_t n = notaDeGrado(g); notaOn(n, 90); delay(180); notaOff(n); }
   if (DEPURAR) {
-    Serial.println(F("# v3: rango fijo 15-20 Hz (la linea verde es la posicion en el rango)"));
+    Serial.println(F("# v3: rango fijo 14-28 Hz (la linea verde es la posicion en el rango)"));
     Serial.println(F("periodo_us,centro_us,posicion,nota"));
   }
 }
