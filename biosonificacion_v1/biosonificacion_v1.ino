@@ -131,7 +131,10 @@ void setup() {
       notaOn(n, 90); delay(180); notaOff(n);
     }
   }
-  if (DEPURAR) Serial.println(F("periodo_us,media_us,z"));
+  if (DEPURAR) {
+    Serial.print(F("# umbral ")); Serial.println(UMBRAL_Z, 2);
+    Serial.println(F("periodo_us,media_us,z,nota"));
+  }
 }
 
 void loop() {
@@ -167,20 +170,24 @@ void loop() {
     if (desv < desvMin) desv = desvMin;
     float z = (periodo - media) / desv;
 
-    if (DEPURAR) {
-      Serial.print(periodo, 1); Serial.print(',');
-      Serial.print(media, 1);   Serial.print(',');
-      Serial.println(z, 2);
-    }
-
+    uint8_t notaTocada = 0;   // 0 = no ha sonado nada en esta muestra
     if (fabs(z) > UMBRAL_Z && ahora - ultimaNota > MS_ENTRE_NOTAS) {
       // Periodo más corto (frecuencia más alta) -> nota más aguda
       int grado = (int)round(-z * 1.5);
       grado = constrain(grado, -10, 10);
       uint8_t vel = (uint8_t)constrain(50.0f + fabs(z) * 12.0f, 40.0f, 120.0f);
       uint16_t dur = (uint16_t)constrain(900.0f - fabs(z) * 80.0f, 150.0f, 900.0f);
-      tocar(notaDeGrado(grado), vel, dur);
+      notaTocada = notaDeGrado(grado);
+      tocar(notaTocada, vel, dur);
       ultimaNota = ahora;
+    }
+
+    if (DEPURAR) {
+      // CSV: periodo_us,media_us,z,nota  (lo lee web/monitor.html)
+      Serial.print(periodo, 1); Serial.print(',');
+      Serial.print(media, 1);   Serial.print(',');
+      Serial.print(z, 2);       Serial.print(',');
+      Serial.println(notaTocada);
     }
   }
 

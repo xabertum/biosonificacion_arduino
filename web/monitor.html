@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de la planta</title>
+<meta name="claude:search" content="Panel en tiempo real que lee por USB (Web Serial) los datos de un sensor de planta con NE555 y Arduino y dibuja la señal, el umbral y las notas MIDI que suenan. Fondo verde noche con gráficas en vivo y lecturas grandes. Monitor de biosonificación, osciloscopio de planta.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07140e;--panel:#0e2219;--line:#1f3a2c;--ink:#e6f2ea;--soft:#9db8a7;--leaf:#4fd27a;--note:#ffd23f;--warn:#ff8a5c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:800 clamp(26px,3.6vw,40px)/1.05 Archivo,system-ui,sans-serif;margin:0}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px max(4vw,16px) 12px}
+.st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:50%;background:#5b6b62;flex:none}
+.on .dot{background:var(--leaf);box-shadow:0 0 0 4px #4fd27a33}
+#msg{color:var(--soft);font-size:15px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--leaf);color:#06210f;cursor:pointer}
+button.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--note);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:0 max(4vw,16px) 24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{font:600 15px Inter,sans-serif;color:var(--soft);margin:0 0 8px}
+canvas{display:block;width:100%}
+#cz{height:min(46vh,380px)}#cp{height:170px}
+.charts{display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.k b{display:block;font:800 30px/1.1 Archivo,sans-serif}
+.k span{color:var(--soft);font-size:13px}
+.k.big b{font-size:40px;color:var(--leaf)}
+#notes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:36px}
+#notes i{font-style:normal;font-weight:600;background:var(--note);color:#2a2000;border-radius:8px;padding:4px 9px;font-size:15px}
+.side{display:grid;gap:16px;align-content:start}
+.hint{color:var(--soft);font-size:14px;margin:0}
+.demo{color:var(--note);font-size:13px}
+label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--soft)}
+input[type=range]{width:100%;accent-color:var(--leaf)}#winv{flex:none}
+</style>
+</head>
+<body>
+<header>
+<div><h1>La planta, en directo</h1><span id="demo" class="demo">Mostrando datos simulados hasta que conectes la Arduino</span></div>
+<div class="st" id="st"><span class="dot"></span><span id="msg">Desconectado</span><button id="con">Conectar Arduino</button><button id="pause" class="alt">Pausa</button></div>
+</header>
+<main>
+<div class="charts">
+<div class="card"><h2>Cambio respecto a la media (z): por encima de la banda suena una nota</h2><canvas id="cz"></canvas></div>
+<div class="card"><h2>Periodo del 555 (µs) y su media</h2><canvas id="cp"></canvas></div>
+</div>
+<div class="side">
+<div class="card kpis">
+<div class="k big" style="grid-column:1/-1"><b id="kz">0,00</b><span>z ahora</span></div>
+<div class="k"><b id="kf">–</b><span>frecuencia (Hz)</span></div>
+<div class="k"><b id="kp">–</b><span>periodo (µs)</span></div>
+<div class="k"><b id="kn">0</b><span>notas último minuto</span></div>
+<div class="k"><b id="ku">2,5</b><span>umbral</span></div>
+</div>
+<div class="card"><h2>Últimas notas</h2><div id="notes"></div></div>
+<div class="card"><h2>Ventana de tiempo</h2><label><input type="range" id="win" min="10" max="120" value="30"><span id="winv">30 s</span></label></div>
+<div class="card"><p class="hint">Usa Chrome o Edge. Cierra antes el monitor serie del Arduino IDE: el puerto solo puede abrirlo un programa a la vez. Al conectar, la Arduino se reinicia y suena la escala de prueba.</p></div>
+</div>
+</main>
+<script>
+{
+const N=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const nn=n=>N[n%12]+(Math.floor(n/12)-1);
+const fmt=(v,d)=>v.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+let data=[],notes=[],umbral=2.5,paused=false,live=false,winS=30,t0=performance.now();
+const $=id=>document.getElementById(id);
+
+function add(p,m,z,n){
+  const t=(performance.now()-t0)/1000;
+  data.push({t,p,m,z,n});
+  if(n>0){notes.push({t,n});const el=document.createElement('i');el.textContent=nn(n);$('notes').prepend(el);while($('notes').children.length>14)$('notes').lastChild.remove();}
+  while(data.length&&data[0].t<t-125)data.shift();
+  while(notes.length&&notes[0].t<t-60)notes.shift();
+  $('kz').textContent=fmt(z,2);$('kz').style.color=Math.abs(z)>umbral?'var(--note)':'';
+  $('kp').textContent=fmt(Math.round(p),0);$('kf').textContent=fmt(1e6/p,1);$('kn').textContent=notes.length;
+}
+function line(s){
+  s=s.trim();if(!s)return;
+  if(s.startsWith('# umbral')){umbral=parseFloat(s.slice(8))||umbral;$('ku').textContent=fmt(umbral,1);return;}
+  if(s.startsWith('#')){$('msg').textContent=s.slice(1).trim();return;}
+  const v=s.split(',').map(Number);
+  if(v.length>=3&&v.every(x=>!isNaN(x)))add(v[0],v[1],v[2],v[3]||0);
+}
+
+// datos simulados
+let sim=12210,simT=0;
+const demo=setInterval(()=>{if(live)return;simT++;sim+= (Math.random()-.5)*6;const z=Math.sin(simT/4)*1.4+(Math.random()-.5)*.6+(simT%90>80?3.4:0);add(sim,12210,z,Math.abs(z)>umbral&&simT%3==0?60+[0,2,4,7,9][simT%5]+(z<0?12:0):0);},40);
+
+$('con').onclick=async()=>{
+  if(!('serial' in navigator)){$('msg').textContent='Este navegador no tiene Web Serial: abre la página en Chrome o Edge';return;}
+  try{
+    const port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    live=true;data=[];notes=[];$('notes').innerHTML='';t0=performance.now();
+    $('demo').textContent='Datos reales de la Arduino';$('demo').style.color='var(--leaf)';
+    $('st').classList.add('on');$('msg').textContent='Conectado';$('con').disabled=true;
+    const dec=new TextDecoderStream();port.readable.pipeTo(dec.writable);
+    const rd=dec.readable.getReader();let buf='';
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=value;let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1);}}
+  }catch(e){$('msg').textContent='No se pudo conectar: '+e.message;$('st').classList.remove('on');$('con').disabled=false;live=false;}
+};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Seguir':'Pausa';};
+$('win').oninput=e=>{winS=+e.target.value;$('winv').textContent=winS+' s';};
+
+function setup(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!=Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,r.height];}
+function draw(){
+  if(!paused&&data.length){
+    const tEnd=data[data.length-1].t,tS=tEnd-winS,vis=data.filter(d=>d.t>=tS);
+    // z
+    let [x,w,h]=setup($('cz'));x.clearRect(0,0,w,h);
+    const zm=Math.max(4,umbral+1,...vis.map(d=>Math.abs(d.z)));
+    const X=t=>36+(t-tS)/winS*(w-44),Y=z=>h/2-z/zm*(h/2-12);
+    x.fillStyle='#4fd27a14';x.fillRect(36,Y(umbral),w-44,Y(-umbral)-Y(umbral));
+    x.strokeStyle='#ffd23f88';x.setLineDash([6,5]);x.lineWidth=1;[umbral,-umbral].forEach(u=>{x.beginPath();x.moveTo(36,Y(u));x.lineTo(w-8,Y(u));x.stroke();});x.setLineDash([]);
+    x.fillStyle='#9db8a7';x.font='13px Inter';x.textAlign='right';[zm,umbral,0,-umbral,-zm].forEach(v=>x.fillText(fmt(v,1),30,Y(v)+4));
+    x.strokeStyle='#4fd27a';x.lineWidth=2;x.beginPath();vis.forEach((d,i)=>i?x.lineTo(X(d.t),Y(d.z)):x.moveTo(X(d.t),Y(d.z)));x.stroke();
+    vis.filter(d=>d.n>0).forEach(d=>{x.fillStyle='#ffd23f';x.beginPath();x.arc(X(d.t),Y(d.z),6,0,7);x.fill();x.fillStyle='#e6f2ea';x.textAlign='center';x.fillText(nn(d.n),X(d.t),Y(d.z)+(d.z>0?-12:22));});
+    // periodo
+    [x,w,h]=setup($('cp'));x.clearRect(0,0,w,h);
+    const ps=vis.flatMap(d=>[d.p,d.m]),lo=Math.min(...ps),hi=Math.max(...ps),pad=(hi-lo)*.1||5;
+    const Yp=v=>h-10-(v-(lo-pad))/((hi+pad)-(lo-pad))*(h-20),Xp=t=>64+(t-tS)/winS*(w-72);
+    x.fillStyle='#9db8a7';x.font='13px Inter';x.textAlign='right';[hi,lo].forEach(v=>x.fillText(fmt(Math.round(v),0),58,Yp(v)+4));
+    x.strokeStyle='#9db8a7';x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();vis.forEach((d,i)=>i?x.lineTo(Xp(d.t),Yp(d.m)):x.moveTo(Xp(d.t),Yp(d.m)));x.stroke();x.setLineDash([]);
+    x.strokeStyle='#e6f2ea';x.lineWidth=1.5;x.beginPath();vis.forEach((d,i)=>i?x.lineTo(Xp(d.t),Yp(d.p)):x.moveTo(Xp(d.t),Yp(d.p)));x.stroke();
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>

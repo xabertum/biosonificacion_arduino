@@ -61,6 +61,7 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 ## Fases
 
 - [x] v1: sensor 555 → notas MIDI
+- Monitor en tiempo real: abre `web/monitor.html` en Chrome o Edge y pulsa "Conectar Arduino"
 - Guía de montaje interactiva: `docs/guia-montaje.html` (ábrela en el navegador)
 - [ ] Ajuste fino con la planta real
 - [ ] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2)
