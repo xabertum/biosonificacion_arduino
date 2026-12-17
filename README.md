@@ -15,7 +15,7 @@ Hojas (electrodos TENS) → NE555 astable → D2 Arduino UNO WiFi Rev2
 |---|---|
 | Sensor | NE555, 2× 100 kΩ, 4,7 nF (472), opcional 10 nF en patilla 5, 47 µF + 0,1 µF de desacoplo, electrodos TENS |
 | MIDI | DIN-5 hembra, 2× 220 Ω, cable MIDI macho-macho, Alesis Control HUB |
-| Luces (fase 2) | ESP32 DevKit (38 pines, USB-C) con WLED, tira WS2812 5 V 3 m, 1000 µF, 330 Ω, power bank |
+| Luces (fase 2) | ESP32 DevKit (38 pines, USB-C) con WLED, tira WS2812 5 V de 1 m (60 LEDs), 1000 µF, 330 Ω, power bank |
 
 ### Conexiones del 555 (muesca a la izquierda)
 
