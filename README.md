@@ -15,7 +15,7 @@ Hojas (electrodos TENS) → NE555 astable → D2 Arduino UNO WiFi Rev2
 |---|---|
 | Sensor | NE555, 2× 100 kΩ, 4,7 nF (472), opcional 10 nF en patilla 5, 47 µF + 0,1 µF de desacoplo, electrodos TENS |
 | MIDI | DIN-5 hembra, 2× 220 Ω, cable MIDI macho-macho, Alesis Control HUB |
-| Luces (fase 2) | NodeMCU ESP32 con WLED, tira WS2812 5 V 3 m, 1000 µF, 330 Ω, power bank |
+| Luces (fase 2) | ESP32 DevKit (38 pines, USB-C) con WLED, tira WS2812 5 V 3 m, 1000 µF, 330 Ω, power bank |
 
 ### Conexiones del 555 (muesca a la izquierda)
 
@@ -89,7 +89,7 @@ Si la UNO deja de mandar datos, WLED vuelve a su efecto normal a los 2 s. Si no 
 |---|---|
 | Power bank 5 V | +5 V de la tira y 5V/VIN del ESP32 |
 | Power bank GND | GND de la tira y GND del ESP32 (masa común) |
-| GPIO de datos del ESP32 (el de WLED → *LED Preferences*, p. ej. GPIO16) | 330 Ω → DIN de la tira (lado de la flecha) |
+| Pin 16 del ESP32 (fila derecha con la antena arriba, 8.º desde abajo; o el que diga WLED → *LED Preferences*) | 330 Ω → DIN de la tira (lado de la flecha) |
 | Condensador 1000 µF | Entre +5 V y GND al principio de la tira (patilla − a GND) |
 
 ### WLED (en el ESP32)
