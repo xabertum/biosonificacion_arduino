@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guía de montaje de biosonificación</title>
-<meta name="claude:search" content="Guía paso a paso para montar en una protoboard de 830 puntos con carriles cortados en el centro un sensor de planta con un NE555, un Arduino UNO WiFi Rev2 y una salida MIDI DIN. Un esquema interactivo dibuja la protoboard agujero por agujero y va añadiendo cables y componentes en cada paso. Incluye tabla de conexiones, avisos y prueba con Ableton Live.">
+<meta name="claude:search" content="Guía paso a paso para montar en una protoboard de 830 puntos con carriles cortados en el centro un sensor de planta con un NE555, un Arduino UNO WiFi Rev2 y una salida MIDI DIN, más una tira LED WS2812 con un ESP32 y WLED. Un esquema interactivo dibuja la protoboard agujero por agujero y va añadiendo cables y componentes en cada paso. Incluye tabla de conexiones, avisos y prueba con Ableton Live.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -52,15 +52,15 @@ th{font-weight:600;color:var(--soft)}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1>Montaje del sensor de planta y la salida MIDI</h1>
-<p>Siete pasos sobre la protoboard de 830 puntos, todo pinchado sin soldar salvo los tres cables del conector DIN. Cada agujero se nombra como <code>fila+columna</code>, por ejemplo <code>e10</code>. Monta primero el MIDI y pruébalo con Ableton antes de poner el 555.</p>
+<h1>Montaje del sensor de planta, la salida MIDI y la tira LED</h1>
+<p>Pasos 1 a 7: sensor y MIDI. Pasos 8 a 12: tira LED con el ESP32 y WLED. Todo va pinchado en la protoboard de 830 puntos, sin soldar salvo los tres cables del conector DIN. Cada agujero se nombra como <code>fila+columna</code>, por ejemplo <code>e10</code>. Monta primero el MIDI y pruébalo con Ableton antes de poner el 555.</p>
 </div></header>
 
 <section class="band build"><div class="wrap grid">
 <div class="fig">
-<div class="scroll"><svg id="b" viewBox="0 0 1250 1000" role="img" aria-label="Esquema de la protoboard con el NE555, el Arduino, el conector MIDI y la planta"></svg></div>
+<div class="scroll"><svg id="b" viewBox="0 0 1250 1000" role="img" aria-label="Esquema de la protoboard con el NE555, el Arduino, el conector MIDI, la planta, el ESP32 y la tira LED"></svg></div>
 <div class="legend">
-<span style="--c:#e0312b">+5 V</span><span style="--c:#222">GND</span><span style="--c:#ffcc1a">Señal del 555 a D2</span><span style="--c:#2f7de1">MIDI</span><span style="--c:#2fa35a">Puente 2–6</span><span style="--c:#cfd6d2">Electrodos</span>
+<span style="--c:#e0312b">+5 V</span><span style="--c:#222">GND</span><span style="--c:#ffcc1a">Señal del 555 a D2</span><span style="--c:#2f7de1">MIDI</span><span style="--c:#2fa35a">Puente 2–6</span><span style="--c:#cfd6d2">Electrodos / GND tira</span><span style="--c:#19b5c9">Datos LED</span><span style="--c:#2fa35a">Verde: DIN tira</span>
 </div>
 </div>
 <div class="card" aria-live="polite">
@@ -87,6 +87,7 @@ th{font-weight:600;color:var(--soft)}
 <li><b>El 555 tiene sentido.</b> La muesca o el punto va a la izquierda; la patilla 1 queda abajo a la izquierda, en <code>f10</code>.</li>
 <li><b>El condensador de 47 µF tiene polaridad.</b> La pata corta, junto a la franja con "−", va al carril azul.</li>
 <li><b>El conector DIN:</b> los números de pin suelen venir grabados en el plástico. Fíate de eso antes que del dibujo. Si no llega MIDI, intercambia los cables de los pines 4 y 5; no se rompe nada.</li>
+<li><b>Tira LED:</b> sus 5 V vienen del power bank, nunca de los carriles del Arduino. Solo comparte con el ESP32 la masa (GND). En WLED deja el limitador en 1500 mA.</li>
 <li><b>Prueba siempre sin la planta primero</b> y desconecta el USB cada vez que cambies cables.</li>
 </ul>
 <h2 style="margin-top:28px">Prueba en Ableton Live 12</h2>
@@ -105,7 +106,7 @@ const P=19,X0=40,oy=230;
 const X=c=>X0+(c-1)*P;
 const R={'-T':oy+20,'+T':oy+38,a:oy+70,b:oy+89,c:oy+108,d:oy+127,e:oy+146,f:oy+184,g:oy+203,h:oy+222,i:oy+241,j:oy+260,'+B':oy+292,'-B':oy+310};
 const H=(r,c)=>[X(c),R[r]];
-const C={red:'#e0312b',blk:'#222',yel:'#ffcc1a',blu:'#2f7de1',grn:'#2fa35a',wht:'#cfd6d2'};
+const C={red:'#e0312b',blk:'#222',yel:'#ffcc1a',blu:'#2f7de1',grn:'#2fa35a',wht:'#cfd6d2',cya:'#19b5c9'};
 
 // ---------- protoboard ----------
 let base='';
@@ -183,6 +184,25 @@ let dinS=`<path d="M${DX-40} ${DY+90} C ${DX-60} ${DY+140} 560 ${DY+150} 470 ${D
 for(const k in din){const [x,y]=din[k];const [lx,ly]=[DX+(x-DX)*1.55,DY+(y-DY)*1.55+4];dinS+=`<circle cx="${x}" cy="${y}" r="5" fill="#d9c27a" stroke="#8a7530"/>`+T(lx,ly,k,{c:'#fff',s:13,w:700});}
 dinS+=T(DX,DY+66,'DIN-5 hembra',{c:'#fff',s:14,w:700})+T(DX,DY+84,'visto por detrás',{c:'#cfe3d6',s:13,w:400})+T(470,DY+196,'cable MIDI → MIDI IN de la Alesis → USB',{c:'#fff',s:13,w:400,a:'start'});
 
+// ---------- ESP32, tira y power bank ----------
+const EX=640,EY=40;
+// ESP32 DevKit 38 pines (USB-C, CP2102) girada: USB-C a la izquierda, antena a la derecha
+const eTop=['5V','CMD','D3','D2','13','GND','12','14','27','26','25','33','32','35','34','VN','VP','EN','3V3'];
+const eBot=['CLK','D0','D1','15','2','0','4','16','17','5','18','19','GND','21','RX','TX','22','23','GND'];
+let esp=`<rect x="${EX-14}" y="${EY+32}" width="22" height="28" rx="6" fill="#c9ced3" stroke="#888"/><rect x="${EX}" y="${EY}" width="360" height="92" rx="6" fill="#141518" stroke="#000"/><rect x="${EX+228}" y="${EY+20}" width="104" height="52" rx="4" fill="#b9bfc5" stroke="#868b91"/><rect x="${EX+334}" y="${EY+20}" width="22" height="52" fill="#20242a"/><rect x="${EX+176}" y="${EY+30}" width="26" height="26" fill="#2a2b30"/>`+T(EX+280,EY+50,'ESP-32',{s:13,c:'#44484c'})+T(EX+70,EY+50,'ESP32 DevKit',{s:14,c:'#fff',w:700});
+const ePin={};
+eTop.forEach((t,k)=>{const x=EX+14+k*18;esp+=`<rect x="${x-3}" y="${EY+5}" width="6" height="6" fill="#999"/>`;ePin['t'+t+k]=[x,EY+8];});
+eBot.forEach((t,k)=>{const x=EX+14+k*18;esp+=`<rect x="${x-3}" y="${EY+81}" width="6" height="6" fill="#999"/>`;ePin['b'+t+k]=[x,EY+84];});
+ePin.G16=ePin.b167;ePin.GND=ePin.bGND12;ePin['5V']=ePin.t5V0;
+esp+=T(ePin['5V'][0],EY+26,'5V',{s:12,c:'#ffcc1a',w:700})+T(ePin.G16[0],EY+74,'16',{s:12,c:'#ffcc1a',w:700})+T(ePin.GND[0],EY+74,'GND',{s:12,c:'#ffcc1a',w:700})+T(EX-4,EY+110,'USB-C',{s:11,c:'#cfe3d6',w:400});
+const SX=1040,SY=185;
+let tira=`<rect x="${SX+22}" y="${SY}" width="190" height="30" rx="4" fill="#111"/>`;
+for(let k=0;k<5;k++)tira+=`<rect x="${SX+38+k*36}" y="${SY+6}" width="18" height="18" rx="2" fill="#f4f1e8"/><circle cx="${SX+47+k*36}" cy="${SY+15}" r="4" fill="#ffffff" opacity=".9"/>`;
+tira+=T(SX+120,SY-8,'tira WS2812 →',{s:13,c:'#fff',w:700})+`<rect x="${SX}" y="${SY+3}" width="24" height="24" rx="3" fill="#151515" stroke="#444"/>`+T(SX+12,SY+50,'JST',{s:11,c:'#cfe3d6',w:400});
+const PB=[1080,300];
+let pbank=`<rect x="${PB[0]}" y="${PB[1]}" width="160" height="150" rx="16" fill="#2c3440" stroke="#11161d" stroke-width="2"/><rect x="${PB[0]-6}" y="${PB[1]+52}" width="12" height="34" rx="2" fill="#c9ced3"/>`+T(PB[0]+84,PB[1]+70,'power bank',{s:15,c:'#fff',w:700})+T(PB[0]+84,PB[1]+90,'USB 5 V',{s:13,c:'#cfe3d6',w:400});
+const cap1000=`<path d="M${X(48)} ${R.g} L${X(49)-6} ${R.g} M${X(50)} ${R.g} L${X(49)+6} ${R.g}" stroke="#9aa0a6" stroke-width="2.5"/><circle cx="${X(49)}" cy="${R.g}" r="13" fill="#1f3e8a" stroke="#0e1f4a"/><path d="M${X(49)-13} ${R.g} A13 13 0 0 1 ${X(49)-5} ${R.g-12} L${X(49)-5} ${R.g+12} A13 13 0 0 1 ${X(49)-13} ${R.g}Z" fill="#c6d0e8"/>`+end(H('g',48))+end(H('g',50))+tag(X(46),R.f+5,'1000 µF');
+
 // ---------- piezas por paso ----------
 const parts=[
 // paso 1 alimentación
@@ -224,6 +244,22 @@ const parts=[
 // paso 7 electrodos
 {s:7,n:'Electrodo A',a:'a12',b:'hoja izquierda',g:wire([H('a',12),[X(12),150],[120,112]],C.wht)+`<rect x="100" y="92" width="38" height="38" rx="6" fill="#fafafa" stroke="#999" transform="rotate(-20 119 111)"/>`+tag(119,78,'A')},
 {s:7,n:'Electrodo B',a:'a20',b:'hoja derecha',g:wire([H('a',20),[X(20),150],[505,100]],C.wht)+`<circle cx="508" cy="98" r="18" fill="#fafafa" stroke="#999"/>`+tag(508,68,'B')},
+// paso 8 tira: cable JST
+{s:8,n:'Tira WS2812 + cable JST hembra',a:'entrada de la tira (flechas hacia fuera)',b:'cable JST SM 3 pines hembra',g:tira},
+// paso 9 nodos de alimentación de la tira
+{s:9,n:'Cable rojo del JST (5V tira)',a:'JST rojo',b:'j50',g:wire([[SX+6,SY+27],[SX+6,505],[X(50),505],H('j',50)],C.red)},
+{s:9,n:'Cable blanco del JST (GND tira)',a:'JST blanco',b:'j48',g:wire([[SX+18,SY+27],[SX+18,512],[X(48),512],H('j',48)],C.wht)},
+{s:9,n:'Condensador 1000 µF',a:'g50 (pata larga, +)',b:'g48 (pata corta, franja −)',g:cap1000},
+// paso 10 datos
+{s:10,n:'Cable de datos',a:'ESP32 GPIO16',b:'a48',g:wire([ePin.G16,[ePin.G16[0],282],[X(48),282],H('a',48)],C.cya)},
+{s:10,n:'Resistencia 330 Ω',a:'b48',b:'b52',g:res(H('b',48),H('b',52),['#e67e22','#e67e22','#7a4a1d','#c9a33a'],tag(X(50),R.b+22,'330 Ω'))},
+{s:10,n:'Cable verde del JST (DIN tira)',a:'JST verde',b:'a52',g:wire([[SX+12,SY+27],[SX+12,292],[X(52),292],H('a',52)],C.grn)},
+// paso 11 masa común y alimentación
+{s:11,n:'Cable negro (masa común)',a:'ESP32 GND',b:'f48',g:wire([ePin.GND,[ePin.GND[0],150],[1030,150],[1030,396],[X(48),396],H('f',48)],C.blk)},
+{s:11,n:'USB rojo (+5 V)',a:'power bank USB, hilo rojo',b:'i50',g:pbank+wire([[PB[0]-6,PB[1]+62],[1064,PB[1]+62],[1064,R.i],H('i',50)],C.red)},
+{s:11,n:'USB negro (GND)',a:'power bank USB, hilo negro',b:'h48',g:wire([[PB[0]-6,PB[1]+78],[1072,PB[1]+78],[1072,R.h],H('h',48)],C.blk)},
+// paso 12 ESP32 alimentado
+{s:10,n:'ESP32 DevKit 38 pines (alimentado en el paso 12)',a:'su USB-C',b:'otro puerto del power bank o el portátil',g:esp},
 ];
 
 const svg=document.getElementById('b');
@@ -239,6 +275,11 @@ const steps=[
 {t:'5. Red de tiempo',b:'<ul><li>100 kΩ (marrón, negro, amarillo) de <code>c11</code> al carril + superior.</li><li>100 kΩ de <code>d11</code> a <code>d20</code>.</li><li>Puente verde de <code>g11</code> a <code>c12</code>: une las patillas 2 y 6.</li><li>4,7 nF (472) de <code>i11</code> al carril − inferior.</li><li>Opcional, 10 nF (103) de <code>c13</code> al carril − superior: estabiliza la patilla 5.</li></ul><div class="ok">La planta irá entre la columna 20 y la 12, en serie con la segunda resistencia.</div>'},
 {t:'6. Señal al Arduino',b:'<ul><li>Cable amarillo de <code>h12</code> (patilla 3, salida) al <b>pin 2</b> del Arduino.</li></ul><div class="ok">Prueba sin planta: une <code>a12</code> y <code>a20</code> con un cable. En el Serial Plotter (115200) debe aparecer un periodo estable, de unos 1000 µs.</div>'},
 {t:'7. Electrodos en la planta',b:'<ul><li>Pega un electrodo en cada hoja, sanas y sin que se toquen entre sí.</li><li>Electrodo A a <code>a12</code>, electrodo B a <code>a20</code>, con cables DuPont unidos a las clavijas de 2 mm.</li></ul><div class="ok">Con la planta, el periodo subirá mucho (la planta suma su resistencia). Es normal. Deja que la media se asiente un minuto y toca la hoja: deberían salir notas.</div>'},
+{t:'8. Tira LED: cable de entrada',b:'<ul><li>Todo <b>desenchufado</b>: power bank, USB del ESP32 y USB del Arduino.</li><li>Busca la <b>entrada</b> de la tira: el extremo del que salen las flechas impresas.</li><li>Enchufa ahí el <b>cable JST SM hembra de 3 pines</b>. Comprueba que los colores coinciden con los de la tira: <b>rojo 5V</b>, <b>verde datos</b>, <b>blanco GND</b>. Si dudas, fíate de lo impreso junto a los pads.</li><li>Si las puntas del cable son hilo suelto, estáñalas o ponles terminales DuPont macho para pincharlas bien.</li></ul><div class="ok">La tira irá en la esquina libre de la protoboard, columnas 48 a 52. <b>No uses los carriles + y −</b>: llevan los 5 V del Arduino, y la tira tiene su propia alimentación.</div>'},
+{t:'9. Alimentación de la tira en la protoboard',b:'<ul><li>Rojo del JST a <code>j50</code>: la columna 50 (f–j) será el <b>+5 V de la tira</b>.</li><li>Blanco del JST a <code>j48</code>: la columna 48 (f–j) será el <b>GND de la tira</b>.</li><li>Condensador de <b>1000 µF</b>: pata larga (+) en <code>g50</code> y pata corta, la del lado de la franja (−), en <code>g48</code>. Si va al revés puede reventar.</li></ul><div class="ok">El condensador absorbe el golpe de corriente al encender y protege el primer LED.</div>'},
+{t:'10. Señal de datos',b:'<ul><li>El ESP32 <b>no va pinchado</b> en la protoboard (es tan ancho que la taparía): usa cables DuPont hembra-macho desde sus pines.</li><li>Cable del pin <b>16</b> del ESP32 a <code>a48</code>. Con la antena arriba y el USB-C abajo, está en la fila de pines de la <b>derecha</b>, el <b>8.º contando desde abajo</b> (justo entre el 4 y el 17).</li><li>Resistencia de <b>330 Ω</b> (naranja, naranja, marrón) de <code>b48</code> a <code>b52</code>.</li><li>Verde del JST a <code>a52</code>.</li></ul><div class="ok">Confirma el pin en WLED: <i>Config → LED Preferences</i>, campo <b>Data GPIO</b>. Si allí pone otro número, usa ese pin del ESP32 o cámbialo a 16.</div>'},
+{t:'11. Masa común y power bank',b:'<ul><li>Cable negro de un <b>GND</b> del ESP32 a <code>f48</code>. En la fila derecha hay dos: el de arriba del todo y el 7.º desde arriba (entre el 21 y el 19). Cualquiera vale. Sin masa común, la señal de datos no tiene referencia y la tira hace cosas raras.</li><li>Cable USB pelado del power bank: hilo <b>rojo</b> a <code>i50</code> y hilo <b>negro</b> a <code>h48</code>. Los hilos verde y blanco del USB no se usan: aíslalos con cinta.</li><li>Antes de pinchar el USB, mide con el polímetro entre las columnas 50 y 48: deben salir unos <b>+5 V</b>.</li></ul><div class="ok"><b>Si aún no tienes el cable USB:</b> haz la prueba con un cable de <code>f50</code> al pin <b>5V</b> del ESP32 (fila izquierda, el último, junto al USB-C), el ESP32 conectado al portátil y en WLED el limitador de corriente a <b>400 mA</b>. Quita ese cable cuando conectes el power bank.</div>'},
+{t:'12. WLED, sketch v5 y prueba',b:'<ul><li>Alimenta el ESP32 por su USB-C (otro puerto del power bank o el portátil).</li><li>WLED → <i>Config → LED Preferences</i>: número de LEDs de la tira, Data GPIO 16 y limitador de corriente a <b>1500 mA</b>.</li><li>WLED → <i>Config → Sync Interfaces</i>: activa <b>Receive UDP realtime</b> (puerto 21324).</li><li>Apunta la IP del ESP32 (<i>Config → WiFi Setup</i> o la app de WLED).</li><li>En el Arduino: instala la librería <b>WiFiNINA</b>, crea <code>arduino_secrets.h</code> con tu WiFi, pon la IP en <code>IP_WLED</code> y los LEDs en <code>NUM_LEDS</code>, y carga <code>biosonificacion_v5</code>.</li></ul><div class="ok">Prueba: primero WLED solo, eligiendo un efecto desde la app, para ver que la tira enciende. Después arranca el Arduino. En el monitor serie verás <code># luces: 30 fps a …</code> y la tira tomará el color de la nota de la planta, con una onda en cada nota.</div>'},
 ];
 const sEl=document.getElementById('steps');
 sEl.innerHTML=steps.map((s,i)=>`<button id="s${i}" aria-pressed="false" title="${s.t}">${i==0?'Todo':i}</button>`).join('');

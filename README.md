@@ -15,7 +15,7 @@ Hojas (electrodos TENS) → NE555 astable → D2 Arduino UNO WiFi Rev2
 |---|---|
 | Sensor | NE555, 2× 100 kΩ, 4,7 nF (472), opcional 10 nF en patilla 5, 47 µF + 0,1 µF de desacoplo, electrodos TENS |
 | MIDI | DIN-5 hembra, 2× 220 Ω, cable MIDI macho-macho, Alesis Control HUB |
-| Luces (fase 2) | NodeMCU ESP32 con WLED, tira WS2812 5 V 3 m, 1000 µF, 330 Ω, power bank |
+| Luces (fase 2) | ESP32 DevKit (38 pines, USB-C) con WLED, tira WS2812 5 V de 1 m (60 LEDs), 1000 µF, 330 Ω, power bank |
 
 ### Conexiones del 555 (muesca a la izquierda)
 
@@ -66,5 +66,44 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 - `biosonificacion_v2`: el tono sigue a la frecuencia del 555 (más frecuencia = nota más aguda)
 - `biosonificacion_v3`: como la v2 pero con rango fijo de frecuencias (F_MIN = Do3, F_MAX = Do5)
 - `biosonificacion_v4`: la nota es la frecuencia real de la planta × 2^octavas (octavas automáticas entre Do4 y Do5), afinada con pitch bend. En Ableton, Pitch Bend Range del instrumento = 2 semitonos.
+- `biosonificacion_v5`: la v4 + tira LED por WiFi (ver abajo)
 - [ ] Ajuste fino con la planta real
-- [ ] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2)
+- [x] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2) — `biosonificacion_v5`
+
+## Fase 2: tira LED (v5)
+
+La UNO WiFi Rev2 dibuja la animación y la manda por WiFi al ESP32 con WLED (protocolo UDP realtime *DRGB*, puerto 21324). La música es la misma que en la v4.
+
+| Qué ves | Qué significa |
+|---|---|
+| Color de toda la tira | La nota que suena: cada una de las 12 notas tiene su color (Do rojo, Re amarillo, Mi verde, Sol cian, La azul, Si rosa…). Con el pitch bend el color se desliza igual que el sonido |
+| Onda que sale del centro | Ataque de nota: fuerte si es una nota nueva, suave si repite |
+| Oleaje que recorre la tira | Más rápido cuanto más cambia la frecuencia de la planta |
+| Tira casi apagada | El 555 no da pulsos (planta desconectada) |
+
+Si la UNO deja de mandar datos, WLED vuelve a su efecto normal a los 2 s. Si no hay WiFi, la música sigue igual (reintenta cada 30 s; en cada intento la nota se queda quieta unos segundos).
+
+### Montaje de la tira
+
+| Desde | Hasta |
+|---|---|
+| Power bank 5 V | +5 V de la tira y 5V/VIN del ESP32 |
+| Power bank GND | GND de la tira y GND del ESP32 (masa común) |
+| Pin 16 del ESP32 (fila derecha con la antena arriba, 8.º desde abajo; o el que diga WLED → *LED Preferences*) | 330 Ω → DIN de la tira (lado de la flecha) |
+| Condensador 1000 µF | Entre +5 V y GND al principio de la tira (patilla − a GND) |
+
+### WLED (en el ESP32)
+
+1. Conecta WLED a la misma WiFi de 2,4 GHz que la UNO y apunta su IP (app de WLED o *Config → WiFi Setup*). Mejor fíjala en el router.
+2. *Config → LED Preferences*: número de LEDs de la tira, pin de datos y limitador de corriente a 1500 mA.
+3. *Config → Sync Interfaces → Realtime*: activa **Receive UDP realtime** (puerto 21324, el de serie).
+4. El brillo general se ajusta con el control de brillo de WLED.
+
+### Arduino
+
+1. *Gestor de librerías* → instala **WiFiNINA**.
+2. En `biosonificacion_v5/` copia `arduino_secrets_ejemplo.h` como `arduino_secrets.h` y pon tu WiFi. Ese archivo no se sube al repositorio.
+3. En el sketch cambia `IP_WLED` por la IP del ESP32 y `NUM_LEDS` por los LEDs de la tira (igual que en WLED).
+4. Carga el sketch. En el monitor serie verás cada 5 s una línea `# luces: 30 fps a 192.168.…`.
+
+Ajustes de luz en el sketch: `BRILLO_FONDO`, `OLEAJE`, `VEL_ONDA`, `ANCHO_ONDA`, `CAIDA_ONDA`, `FPS`.
