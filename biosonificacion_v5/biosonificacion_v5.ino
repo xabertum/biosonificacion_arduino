@@ -56,7 +56,7 @@ const uint8_t  VELOCIDAD        = 90;
 
 // ---------------- Ajustes de luz ----------------
 const bool     USAR_LUCES       = true;
-IPAddress      IP_WLED(192, 168, 31, 207); // IP del ESP32 con WLED (fíjala en el router)
+IPAddress      IP_WLED(192, 168, 1, 51);   // IP del ESP32 con WLED (fíjala en el router)
 const uint16_t PUERTO_WLED      = 21324;  // puerto UDP realtime de WLED (el de serie)
 const uint8_t  TIMEOUT_WLED     = 2;      // s sin datos hasta que WLED vuelve a su efecto
 const uint16_t NUM_LEDS         = 180;    // LEDs de la tira (3 m × 60/m). Igual que en WLED. Máx. 490
