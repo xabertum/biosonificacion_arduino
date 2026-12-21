@@ -171,6 +171,7 @@ void conectarWifi() {
   WiFi.begin(SECRET_SSID, SECRET_PASS);           // tarda unos segundos (la nota sigue sonando)
   wifiOk = (WiFi.status() == WL_CONNECTED);
   if (wifiOk) {
+    udp.begin(PUERTO_WLED);   // sin esto, el firmware 1.3.0 del módulo NINA rechaza todos los envíos
     Serial.print(F("# luces: conectada, IP de la UNO ")); Serial.print(WiFi.localIP());
     Serial.print(F(" -> WLED en ")); Serial.println(IP_WLED);
   } else {
