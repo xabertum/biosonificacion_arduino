@@ -37,11 +37,43 @@ footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
 #ultimas{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
 #ultimas i{font-style:normal;font-weight:650;background:#ffd23f;color:#2a2000;border-radius:8px;padding:4px 10px;font-size:15px}
 #ultimas i:first-child{outline:2px solid #fff3}
+.marca{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;font-size:14px}
+#chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft);flex:none}
+#chip.si{border-color:var(--green)} #chip.si::before{background:var(--green)}
+#chip.duda::before{background:var(--amber)}
+nav{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--soft);min-height:46px}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green)}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+main>*{min-width:0}
+#pScripts{max-width:1200px}
+#pScripts p{margin:0;max-width:75ch}
+#pScripts h2{font-size:18px;color:var(--ink);margin:8px 0 0}
+.fichas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.ficha{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.ficha.actual{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.ficha h3{margin:0;font-size:16px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
+.ficha.actual h3::after{content:"Cargada ahora";font-size:12px;font-weight:650;background:var(--green);color:#0b1a10;border-radius:999px;padding:2px 10px}
+.ficha p{font-size:15px}.ficha p+p{color:var(--soft);font-size:14px}
+#sim{height:560px;margin-top:12px;touch-action:pan-y}
+#simLee{font-size:14px;color:var(--soft);min-height:42px;font-variant-numeric:tabular-nums;margin-top:6px}
+.tabla{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.tabla table{border-collapse:collapse;min-width:900px;width:100%;font-size:14px}
+.tabla th,.tabla td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tabla tr:last-child>*{border-bottom:0}
+.tabla thead th{font-size:15px}
+.tabla tbody th{color:var(--soft);font-weight:600;width:140px;position:sticky;left:0;background:var(--panel)}
+.tabla .actual{background:#1d3325}
 </style>
 </head>
 <body>
 <header>
-  <h1>🌱 Biosonificación <span>· en tiempo real</span></h1>
+  <div class="marca">
+    <h1>🌱 Biosonificación <span>· en tiempo real</span></h1>
+    <button id="chip" title="Ver qué hace cada script">Sin conectar</button>
+  </div>
   <div class="ctrl">
     <button id="bConectar" class="main">Conectar Arduino</button>
     <button id="bDemo">Modo demo</button>
@@ -52,7 +84,11 @@ footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
     <button id="bCsv" disabled>Guardar CSV</button>
   </div>
 </header>
-<main>
+<nav role="tablist" aria-label="Secciones">
+  <button role="tab" id="tabMonitor" aria-controls="pMonitor" aria-selected="true">Monitor</button>
+  <button role="tab" id="tabScripts" aria-controls="pScripts" aria-selected="false" tabindex="-1">Qué hace cada script</button>
+</nav>
+<main id="pMonitor" role="tabpanel" aria-labelledby="tabMonitor">
   <div class="aviso" id="aviso"></div>
   <div id="estado">Pulsa <b>Conectar Arduino</b> y elige el puerto <b>COM3</b> (USB Serial Device). Funciona en Chrome o Edge. Cierra antes el monitor serie del Arduino IDE si lo tienes abierto.</div>
   <div class="tiles">
@@ -68,7 +104,39 @@ footer{padding:0 24px 24px;color:var(--soft);font-size:13px}
   <div class="card"><h2>Periodo del 555 (µs)<i style="background:var(--blue)"></i>periodo<i style="background:var(--soft)"></i>media móvil</h2><canvas id="pc"></canvas></div>
   <div class="card"><h2>Mensajes del Arduino</h2><pre id="log"></pre></div>
 </main>
-<footer>Con el sketch actual las marcas rojas son las notas que la Arduino ha tocado de verdad, y el umbral se lee de la placa. Para cambiarlo en la placa, escribe el valor y pulsa <b>Aplicar a la placa</b>: se guarda en su memoria y se mantiene aunque la desconectes. Con un sketch antiguo (3 columnas) las notas se estiman con el umbral de arriba. Si conectas desde aquí, la Arduino se reinicia y suena la escala de prueba.</footer>
+<main id="pScripts" role="tabpanel" aria-labelledby="tabScripts" hidden>
+  <p id="cargada"></p>
+  <p>Todos los scripts reciben lo mismo: los pulsos del 555 en el pin D2. Miden el tiempo entre pulsos (el periodo) y de ahí sale la frecuencia, que sube cuando la planta conduce mejor. Lo que cambia es qué hacen después con ese dato. Unos escuchan los <b>cambios</b> (v1 y v6) y otros convierten la <b>frecuencia</b> en altura (v2, v3, v4 y v5).</p>
+  <div class="fichas">
+    <div class="ficha" data-v="1"><h3>v1 · Cambios bruscos</h3><p>Compara cada medida con la media del último segundo. Si se aparta más que el umbral, toca una nota: más aguda si la frecuencia sube, más grave si baja.</p><p>Sin luces. Con la planta quieta casi no suena.</p></div>
+    <div class="ficha" data-v="2"><h3>v2 · Altura con rango automático</h3><p>Coloca la frecuencia dentro de un rango que se adapta solo a la planta y la reparte en dos octavas.</p><p>Sin luces. Aprovecha todas las notas aunque la planta cambie poco, pero la misma frecuencia puede dar notas distintas según el momento.</p></div>
+    <div class="ficha" data-v="3"><h3>v3 · Altura con rango fijo</h3><p>Como la v2, pero el rango no se mueve: 14 Hz es siempre Do3 y 28 Hz es siempre Do5.</p><p>Sin luces. Fuera de esos valores se queda clavada en la nota del extremo; entonces hay que cambiar F_MIN y F_MAX en el sketch.</p></div>
+    <div class="ficha" data-v="4"><h3>v4 · Frecuencia real</h3><p>Sube la frecuencia de la planta octavas enteras hasta que se oye y la afina con pitch bend. Suena la planta tal cual, sin escala.</p><p>Sin luces. El instrumento de Ableton debe tener el Pitch Bend Range en 2 semitonos.</p></div>
+    <div class="ficha" data-v="5"><h3>v5 · Frecuencia real con luces</h3><p>Procesa la señal igual que la v4 y añade la tira LED por WiFi.</p><p>El color sigue la altura exacta. Cada ataque lanza una onda: fuerte si la nota es nueva, suave si se repite.</p></div>
+    <div class="ficha" data-v="6"><h3>v6 · Cambios bruscos con luces</h3><p>Procesa la señal igual que la v1, con el mismo umbral guardado en la placa, y añade la tira LED por WiFi.</p><p>Cada nota lanza una onda de su color, más brillante y ancha cuanto mayor es el cambio. El fondo brilla más si la planta se agita, aunque no suene nota.</p></div>
+  </div>
+  <h2>La misma señal en cada script</h2>
+  <div class="card"><p>Señal simulada de 40 segundos: la frecuencia deriva despacio, sube de golpe en el segundo 12 y baja de golpe en el 26. Cada franja amarilla es una nota. La v1 y la v6 dan notas muy agudas o muy graves en los golpes, y repiten una cercana al centro mientras la señal deriva siempre hacia el mismo lado.</p>
+    <canvas id="sim" role="img" aria-label="Notas que daría cada script con la misma señal simulada. La v1 y la v6 saltan a notas extremas en los dos cambios bruscos y callan a ratos; las demás suenan todo el tiempo y siguen la frecuencia."></canvas>
+    <div id="simLee"></div></div>
+  <h2>Diferencias en detalle</h2>
+  <div class="tabla" tabindex="0" role="region" aria-label="Diferencias en detalle"><table>
+    <thead><tr><td></td><th scope="col" data-v="1 6">v1 y v6</th><th scope="col" data-v="2">v2</th><th scope="col" data-v="3">v3</th><th scope="col" data-v="4 5">v4 y v5</th></tr></thead>
+    <tbody>
+    <tr><th scope="row">Mide</th><td>Cada 40 ms (o en cada pulso, si llegan más despacio)</td><td>Cada 250 ms</td><td>Cada 250 ms</td><td>Cada 250 ms</td></tr>
+    <tr><th scope="row">Compara con</th><td>La media de las últimas 24 medidas, alrededor de 1 s</td><td>Un rango que se abre al salirse y se cierra despacio</td><td>Un rango fijo de 14 a 28 Hz</td><td>Nada: usa el valor real</td></tr>
+    <tr><th scope="row">Cálculo</th><td>z = (periodo − media) / desviación<br>grado = −1,5 · z</td><td>Posición logarítmica de la frecuencia entre el mínimo y el máximo</td><td>El mismo que la v2</td><td>Nota de la frecuencia × 2ⁿ. El número de octavas n se elige al arrancar y no cambia</td></tr>
+    <tr><th scope="row">Contra el ruido</th><td>La desviación nunca baja del 0,2 % de la media</td><td>Cambia de nota solo si se mueve más de 0,6 grados de la escala</td><td>Como la v2</td><td>Suaviza (cada medida nueva pesa un 35 %) y cambia de nota al alejarse 0,65 semitonos</td></tr>
+    <tr><th scope="row">Suena cuando</th><td>|z| supera el umbral, con 90 ms como mínimo entre notas</td><td>Cambia la nota, o cada 2 s si no cambia</td><td>Como la v2</td><td>Cambia la nota, o cada 2 s si no cambia</td></tr>
+    <tr><th scope="row">Notas</th><td>Pentatónica de Do, de Do2 a Do6</td><td>Pentatónica de Do, 11 notas de Do3 a Do5</td><td>Las mismas que la v2</td><td>Las 12 notas, con afinación exacta. Arranca entre Do4 y Do5</td></tr>
+    <tr><th scope="row">Fuerza</th><td>Más fuerte cuanto mayor es el cambio</td><td>Más fuerte cuanto más rápido se mueve la frecuencia</td><td>Como la v2</td><td>Siempre igual (90)</td></tr>
+    <tr><th scope="row">Duración</th><td>De 150 a 900 ms: a mayor cambio, más corta</td><td>450 ms</td><td>450 ms</td><td>Se mantiene hasta la siguiente</td></tr>
+    <tr><th scope="row">Umbral de esta web</th><td>Sí, con «Aplicar a la placa»</td><td>No lo usa</td><td>No lo usa</td><td>No lo usa</td></tr>
+    <tr><th scope="row">Línea verde del monitor</th><td>El valor z</td><td>Posición en el rango, de −3 a +3</td><td>Posición en el rango, de −3 a +3</td><td>Semitonos por encima de Do4</td></tr>
+    <tr><th scope="row">Línea gris del monitor</th><td>La media reciente</td><td>El centro del rango</td><td>El centro del rango</td><td>El periodo suavizado</td></tr>
+    </tbody></table></div>
+</main>
+<footer id="pie">Con el sketch actual las marcas rojas son las notas que la Arduino ha tocado de verdad, y el umbral se lee de la placa. Para cambiarlo en la placa, escribe el valor y pulsa <b>Aplicar a la placa</b>: se guarda en su memoria y se mantiene aunque la desconectes. Con un sketch antiguo (3 columnas) las notas se estiman con el umbral de arriba. Si conectas desde aquí, la Arduino se reinicia y suena la escala de prueba.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let datos=[];          // {t, per, med, z}
@@ -88,6 +156,7 @@ function logMsg(t){lineas.push(t);if(lineas.length>60)lineas.shift();$('log').te
 
 function procesar(linea){
   linea=linea.trim(); if(!linea) return;
+  if(!demoTimer){ leerPista(ident,linea,performance.now()); pintarChip(); }
   const mu=linea.match(/^#\s*umbral\s+([\d.]+)/i); if(mu){ $('umbral').value=mu[1]; logMsg('Umbral del sketch: '+mu[1]); return; }
   if(linea.startsWith('#')||!/^-?[\d.]+,-?[\d.]+,-?[\d.]+(,\d+)?$/.test(linea)){ if(!linea.startsWith('periodo_us')) logMsg(linea); return; }
   const c=linea.split(',').map(Number), [per,med,z]=c, notaReal=c.length>3?c[3]:null;
@@ -98,6 +167,56 @@ function procesar(linea){
     if(Math.abs(z)>u && t-ultimaNota>MS_ENTRE_NOTAS){ notas.push(t); total++; ultimaNota=t; } }
   const lim=t-200000; while(datos.length&&datos[0].t<lim) datos.shift(); while(notas.length&&notas[0]<lim) notas.shift();
 }
+
+// ---------------- ¿Qué script está cargado? ----------------
+// De la v2 a la v6 se presentan al arrancar ("# v6: ..."). La v1 no lo hace, y si la placa ya estaba en marcha
+// ese mensaje no llega: entonces se deduce por lo que manda cada versión.
+//   v1: medidas rápidas y ninguna línea "# luces"        v6: medidas rápidas y "# luces" cada 5 s
+//   v2: lenta, sin comentarios y con centro variable     v3: como la v2, con el centro fijo de 14-28 Hz
+//   v4: "# planta" cada 5 s                              v5: "# planta" seguida de "# luces"
+const CENTRO_V3=1e6/Math.sqrt(14*28), MS_DEDUCIR=7000;   // v4, v5 y v6 mandan un comentario cada 5 s
+const nuevaIdent=()=>({v:null,anunciada:false,luces:false,planta:false,umbral:false,cabecera:'',previa:'',t0:null,filas:0,medias:[]});
+let ident=nuevaIdent(), tConexion=0;
+function leerPista(id,linea,t){
+  const m=linea.match(/^#\s*v(\d+)\s*:/i);
+  if(m){ Object.assign(id,nuevaIdent(),{v:+m[1],anunciada:true}); return; }
+  if(id.anunciada) return;
+  if(id.t0===null) id.t0=t;
+  const previa=id.previa, csv=/^-?[\d.]+,-?[\d.]+,-?[\d.]+(,\d+)?$/.test(linea);
+  id.previa=csv?'csv':linea.startsWith('# planta')?'planta':linea.startsWith('# sin pulsos')?'sin pulsos':'otra';
+  if(linea==='nota ON'){ id.v='midi'; return; }
+  if(linea.startsWith('periodo_')) id.cabecera=linea;
+  if(/^# umbral [\d.]+$/.test(linea)) id.umbral=true;
+  if(id.previa==='planta') id.planta=true;
+  if(linea.startsWith('# luces')){ id.luces=true;
+    if(id.v===1) id.v=6;
+    if(previa==='planta') id.v=5;
+    else if(/fps a|sin WiFi/.test(linea)&&(previa==='csv'||previa==='sin pulsos')) id.v=6;
+    return; }
+  if(previa==='planta'){ id.v=4; return; }
+  if(id.cabecera.startsWith('periodo_us,media_us,z')&&id.umbral&&!id.luces) id.v=1;
+  if(!csv||id.planta||id.luces) return;
+  const c=linea.split(','); if(c.length===3){ if(id.filas++>2) id.v=1; return; }   // primera v1, sin columna de nota
+  id.filas++; id.medias.push(+c[1]); if(id.medias.length>8) id.medias.shift();
+  const pasado=t-id.t0; if(pasado<MS_DEDUCIR) return;
+  if(pasado/id.filas<150){ if(id.filas>180) id.v=1; }
+  else if(id.filas>28) id.v=id.medias.every(x=>Math.abs(x-CENTRO_V3)<1)?3:2;
+}
+let chipAnterior='';
+function pintarChip(){
+  const v=ident.v, n=v==='midi'?'prueba MIDI':'v'+v; let txt,clase='',nota,actual=null;
+  if(demoTimer){ txt='Demo: imita la v1'; nota='Estás en modo demo: los datos son simulados e imitan a la v1.'; }
+  else if(!corriendo){ txt=v?'Desconectada · última: '+n:'Sin conectar'; nota=v?'La placa está desconectada. La última vez tenía cargada la '+n+'.':'Conecta la Arduino para ver qué versión tiene cargada.'; }
+  else if(v){ txt=n+' cargada'; clase='si'; actual=v;
+    nota='La placa tiene cargada la '+n+'. '+(ident.anunciada?'Lo ha dicho ella misma al arrancar.':'Lo he deducido por los datos que manda.');
+    if(v!=='midi'&&!document.querySelector('.ficha[data-v="'+v+'"]')) nota+=' Esta página todavía no explica esa versión.'; }
+  else if(performance.now()-tConexion<15000){ txt='Identificando versión…'; clase='duda'; nota='Identificando la versión que tiene la placa. Tarda unos segundos.'; }
+  else { txt='Versión sin identificar'; clase='duda'; nota='No consigo identificar la versión. Pulsa el botón de reset de la Arduino: al arrancar dice cuál es.'; }
+  if(chipAnterior===txt+nota) return; chipAnterior=txt+nota;
+  $('chip').textContent=txt; $('chip').className=clase; $('cargada').textContent=nota;
+  document.querySelectorAll('#pScripts [data-v]').forEach(e=>e.classList.toggle('actual',e.dataset.v.split(' ').includes(String(actual))));
+}
+setInterval(pintarChip,1000);
 
 async function conectar(){
   if(!('serial' in navigator)){ avisar('Este navegador no tiene Web Serial. Abre esta página en Google Chrome o Microsoft Edge.'); return; }
@@ -118,22 +237,24 @@ async function conectar(){
 
 function demo(){
   iniciar('Modo demo (datos simulados, sin Arduino)');
-  let base=12205, fase=0, evento=0;
+  let base=12205, fase=0, evento=0, ultDemo=0;
   demoTimer=setInterval(()=>{
     fase+=0.9; if(Math.random()<0.004) evento=40;
     const ruido=Math.sin(fase)*45+ (Math.random()-.5)*20;
     const per=base+ruido+(evento>0? 260*Math.sin(evento/40*Math.PI):0); if(evento>0) evento--;
     const med=base+(Math.random()-.5)*4; const z=(per-med)/30;
-    const u=parseFloat($('umbral').value)||2.5, sono=Math.abs(z)>u&&performance.now()-ultimaNota>300;
-    const nota=sono?notaDemo(z):0;
-    procesar(per.toFixed(1)+','+med.toFixed(1)+','+z.toFixed(2)+','+nota);
+    const u=parseFloat($('umbral').value)||2.5, ahora=performance.now(); let n=0;
+    if(Math.abs(z)>u && ahora-ultDemo>MS_ENTRE_NOTAS){ n=notaDemo(z); ultDemo=ahora; }
+    procesar(per.toFixed(1)+','+med.toFixed(1)+','+z.toFixed(2)+','+n);
   },50);
+  pintarChip();
 }
 
-function iniciar(txt){ corriendo=true; datos=[];notas=[];total=0;ultimaNota=0; $('ultimas').innerHTML='';
+function iniciar(txt){ corriendo=true; ident=nuevaIdent(); tConexion=performance.now(); pintarChip(); datos=[];notas=[];total=0;ultimaNota=0; $('ultimas').innerHTML='';
   $('estado').innerHTML='<b>'+txt+'</b>'; $('bConectar').disabled=$('bDemo').disabled=true; $('bParar').disabled=false; $('bCsv').disabled=false; }
 async function parar(){
   corriendo=false; if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
+  pintarChip();
   $('bAplicar').disabled=true;
   try{ if(escritor){ await escritor.close(); await cierreEscritura; escritor=null; } }catch(e){}
   try{ if(lector){ await lector.cancel(); lector=null; } }catch(e){}
@@ -154,6 +275,7 @@ function ejes(g,w,h,ymin,ymax,pad,fmt){
   for(let i=0;i<=4;i++){ const v=ymin+(ymax-ymin)*i/4, y=h-22-(h-30)*i/4; g.beginPath(); g.moveTo(pad,y); g.lineTo(w-6,y); g.stroke(); g.fillText(fmt(v),4,y+4); }
 }
 function dibujar(){
+  if($('pMonitor').hidden){ requestAnimationFrame(dibujar); return; }
   const ahora=performance.now(), win=(+$('ventana').value)*1000, t0=ahora-win;
   const vis=datos.filter(d=>d.t>=t0);
   const u=parseFloat($('umbral').value)||2.5;
@@ -166,15 +288,15 @@ function dibujar(){
     g.fillStyle='rgba(239,111,108,.18)'; for(const n of notas) if(n>=t0){ g.fillRect(X(n)-2,8,4,h-30); }
     g.strokeStyle='#6fd08c'; g.lineWidth=1.6; g.beginPath(); vis.forEach((d,i)=>i?g.lineTo(X(d.t),Y(d.z)):g.moveTo(X(d.t),Y(d.z))); g.stroke();
     g.fillStyle='#ef6f6c'; for(const d of vis) if(Math.abs(d.z)>u){ g.beginPath(); g.arc(X(d.t),Y(d.z),3,0,7); g.fill(); }
-    // nombre de la nota en cada pico que la Arduino ha tocado
+    // nombre de la nota en cada pico que la ha disparado
     g.font='600 13px system-ui'; g.textAlign='center';
     let ultX=-1e9;
     for(const d of vis) if(d.nota>0){ const x=X(d.t), y=Y(d.z);
-      g.fillStyle='#f2b84b'; g.beginPath(); g.arc(x,y,5,0,7); g.fill();
-      if(x-ultX<40) continue; ultX=x;  // evita que los nombres se pisen
-      const txt=nombreNota(d.nota), ty=d.z>=0?y-10:y+20, tw=g.measureText(txt).width+10;
-      g.fillStyle='rgba(15,23,18,.85)'; g.fillRect(x-tw/2,ty-13,tw,17);
-      g.fillStyle='#e8f1ea'; g.fillText(txt,x,ty); }
+      g.fillStyle='#ffd23f'; g.beginPath(); g.arc(x,y,5.5,0,7); g.fill();
+      if(x-ultX<30) continue;   // si las notas van muy juntas, no amontona los nombres
+      ultX=x;
+      const ty=d.z>=0? Math.max(14,y-11) : Math.min(h-26,y+20);
+      g.fillStyle='#ffe98a'; g.fillText(nombreNota(d.nota),x,ty); }
     g.textAlign='start';
     if(!vis.length){ g.fillStyle='#9db3a4'; g.font='14px system-ui'; g.fillText('Sin datos todavía',pad+10,h/2); }
   }
@@ -203,6 +325,67 @@ async function aplicar(){
   if(!escritor) return;
   await escritor.write('U'+v.toFixed(2)+'\n'); logMsg('Enviado a la placa: umbral '+v.toFixed(2));
 }
+// ---------------- Pestaña "Qué hace cada script" ----------------
+// Simulación: los mismos cálculos que los sketches, con una señal inventada.
+const SIM_S=40, SIM_UMBRAL=2;
+function simular(){
+  let sem=7; const azar=()=>{ sem=(sem*16807)%2147483647; return sem/2147483647-.5; };
+  const golpe=(t,t0)=>t<t0?0:Math.min(1,(t-t0)/.3)*Math.exp(-Math.max(0,t-t0-.3)/1.6);
+  const f=t=>20.5+1.2*Math.sin(t*2*Math.PI/38)+3.2*golpe(t,12)-3*golpe(t,26);
+  const pulsos=[]; for(let t=0;t<SIM_S;){ const p=1/f(t)*(1+azar()*.002); t+=p; pulsos.push({t,p:p*1e6}); }
+  const medir=ms=>{ const r=[]; let ult=0,s=0,n=0; for(const q of pulsos){ s+=q.p;n++; if((q.t-ult)*1000>=ms){ r.push({t:q.t,p:s/n}); ult=q.t;s=n=0; } } return r; };
+  const grado=(g)=>{ const o=Math.floor(g/5); return 60+o*12+ESCALA[g-o*5]; };
+  // v1 y v6
+  const v1=[]; { const h=[]; let ult=-1;
+    for(const {t,p} of medir(40)){ if(h.length>=12){ const m=h.reduce((a,b)=>a+b)/h.length, d=Math.max(Math.sqrt(h.reduce((a,b)=>a+(b-m)**2,0)/h.length),m*.002), z=(p-m)/d;
+        if(Math.abs(z)>SIM_UMBRAL&&t-ult>.09){ v1.push({t,d:Math.min(.9,Math.max(.15,.9-Math.abs(z)*.08)),n:grado(Math.max(-10,Math.min(10,Math.round(-z*1.5))))}); ult=t; } }
+      h.push(p); if(h.length>24) h.shift(); } }
+  // v2 (rango automático) y v3 (rango fijo)
+  const altura=fijo=>{ const r=[]; let lo=0,hi=0,g=0,ant=0,ig=0;
+    for(const {t,p} of medir(250)){ const q=1e6/p;
+      if(fijo){ lo=14;hi=28; } else { if(!lo){ lo=q*.995;hi=q*1.005; } lo=Math.min(lo,q);hi=Math.max(hi,q); lo+=(q-lo)*.001;hi-=(hi-q)*.001;
+        if(hi/lo<1.01){ const c=Math.sqrt(lo*hi); lo=c/Math.sqrt(1.01);hi=c*Math.sqrt(1.01); } }
+      const x=(Math.min(1,Math.max(0,Math.log(q/lo)/Math.log(hi/lo)))-.5)*10; if(Math.abs(x-g)>.6) g=Math.round(x);
+      const n=grado(g); if(n!==ant||++ig>=8){ r.push({t,d:.45,n}); ant=n;ig=0; } }
+    return r; };
+  // v4 y v5
+  const v4=[]; { let s=0,o=-1,act=0,ult=0;
+    for(const {t,p} of medir(250)){ s=s?s+.35*(p-s):p; const q=1e6/s; if(o<0){ o=0; while(q*2**o<261.63) o++; }
+      const x=69+12*Math.log2(q*2**o/440); let n=Math.round(x); if(act&&Math.abs(x-act)<.65) n=act;
+      if(n!==act||t-ult>=2){ if(v4.length) v4[v4.length-1].d=t-ult; v4.push({t,d:SIM_S-t,n}); act=n;ult=t; } } }
+  return {f, filas:[['v1 y v6: cambios',v1],['v2: rango automático',altura(false)],['v3: rango fijo, 14 a 28 Hz',altura(true)],['v4 y v5: frecuencia real',v4]]};
+}
+let sim=null, simX=null;
+function dibujarSim(){
+  sim=sim||simular();
+  const [g,w,h]=prep($('sim')), pad=42, der=8, X=t=>pad+(w-pad-der)*t/SIM_S, fila=(h-24)/5;
+  g.textBaseline='middle';
+  const banda=(i,titulo,ticks,Y)=>{ g.strokeStyle='#2a3b30';g.lineWidth=1;g.font='12px system-ui';
+    for(const [v,t] of ticks){ g.beginPath();g.moveTo(pad,Y(v));g.lineTo(w-der,Y(v));g.stroke(); g.fillStyle='#9db3a4';g.fillText(t,4,Y(v)); }
+    g.fillStyle='#e8f1ea';g.font='600 13px system-ui';g.fillText(titulo,pad,i*fila+12); };
+  { const Y=v=>fila-8-(v-16)/(26-16)*(fila-34); banda(0,'Frecuencia de la planta (Hz, simulada)',[[16,'16'],[21,'21'],[26,'26']],Y);
+    g.strokeStyle='#7fb6ff';g.lineWidth=2;g.beginPath(); for(let t=0;t<=SIM_S;t+=.1) t?g.lineTo(X(t),Y(sim.f(t))):g.moveTo(X(t),Y(sim.f(t))); g.stroke(); }
+  sim.filas.forEach(([titulo,notas],k)=>{ const i=k+1, Y=v=>(i+1)*fila-8-(v-36)/(84-36)*(fila-34);
+    banda(i,titulo,[[36,'Do2'],[60,'Do4'],[84,'Do6']],Y);
+    g.fillStyle='#ffd23f'; for(const n of notas) g.fillRect(X(n.t),Y(n.n)-2.5,Math.max(2,X(Math.min(SIM_S,n.t+n.d))-X(n.t)-1),5); });
+  g.fillStyle='#9db3a4';g.font='12px system-ui';g.textAlign='center'; for(let t=0;t<=SIM_S;t+=10) g.fillText(t+' s',Math.min(w-16,X(t)),h-10); g.textAlign='start';
+  if(simX===null){ $('simLee').textContent='Pasa el ratón o el dedo por la gráfica para ver las notas de cada instante. Umbral de la v1 y la v6: 2,0.'; return; }
+  const t=Math.max(0,Math.min(SIM_S,(simX-pad)/(w-pad-der)*SIM_S));
+  g.strokeStyle='#e8f1ea88';g.beginPath();g.moveTo(X(t),20);g.lineTo(X(t),h-20);g.stroke();
+  const es=(v,d)=>v.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+  $('simLee').textContent='Segundo '+es(t,1)+' · planta '+es(sim.f(t),1)+' Hz · '+sim.filas.map(([n,l])=>{ const s=l.filter(q=>q.t<=t&&t<q.t+q.d); return n.split(':')[0]+': '+(s.length?[...new Set(s.map(q=>nombreNota(q.n)))].join(', '):'silencio'); }).join(' · ');
+}
+$('sim').onpointermove=e=>{ simX=e.offsetX; dibujarSim(); };
+$('sim').onpointerleave=()=>{ simX=null; dibujarSim(); };
+addEventListener('resize',()=>{ if(!$('pScripts').hidden) dibujarSim(); });
+function verPestana(cual){
+  for(const p of ['Monitor','Scripts']){ const si=p===cual; $('p'+p).hidden=!si; $('tab'+p).setAttribute('aria-selected',si); $('tab'+p).tabIndex=si?0:-1; }
+  $('pie').hidden=cual!=='Monitor'; if(cual==='Scripts') dibujarSim();
+}
+for(const [a,b] of [['Monitor','Scripts'],['Scripts','Monitor']]){ $('tab'+a).onclick=()=>verPestana(a);
+  $('tab'+a).onkeydown=e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ verPestana(b); $('tab'+b).focus(); } }; }
+$('chip').onclick=()=>{ verPestana('Scripts'); const f=document.querySelector('.ficha.actual'); if(f) f.scrollIntoView({block:'center'}); };
+pintarChip();
 $('bAplicar').onclick=aplicar;
 $('bConectar').onclick=conectar; $('bDemo').onclick=demo; $('bParar').onclick=parar; $('bCsv').onclick=csv;
 if(!('serial' in navigator)) avisar('Este navegador no tiene Web Serial: abre el archivo con Google Chrome o Microsoft Edge (el modo demo sí funciona aquí).');
