@@ -87,15 +87,17 @@ Si la UNO deja de mandar datos, WLED vuelve a su efecto normal a los 2 s. Si no 
 
 | Desde | Hasta |
 |---|---|
-| Power bank 5 V | +5 V de la tira y 5V/VIN del ESP32 |
+| Power bank +5 V (salida USB-A) | +5 V de la tira. El ESP32 se alimenta por su USB-C |
 | Power bank GND | GND de la tira y GND del ESP32 (masa común) |
-| Pin 16 del ESP32 (fila derecha con la antena arriba, 8.º desde abajo; o el que diga WLED → *LED Preferences*) | 330 Ω → DIN de la tira (lado de la flecha) |
+| Pin 18 del ESP32 (fila derecha con la antena arriba, 11.º desde abajo; el mismo que en WLED → *LED Preferences*) | 330 Ω (naranja, naranja, marrón; vale 220 Ω) → DIN de la tira (lado de la flecha) |
 | Condensador 1000 µF | Entre +5 V y GND al principio de la tira (patilla − a GND) |
+
+Mide la polaridad antes de conectar la tira: al revés se pueden quemar los LEDs. Si la alimentas desde el portátil a través del pin 5V del ESP32, baja el limitador de WLED a 400 mA.
 
 ### WLED (en el ESP32)
 
 1. Conecta WLED a la misma WiFi de 2,4 GHz que la UNO y apunta su IP (app de WLED o *Config → WiFi Setup*). Mejor fíjala en el router.
-2. *Config → LED Preferences*: número de LEDs de la tira, pin de datos y limitador de corriente a 1500 mA.
+2. *Config → LED Preferences*: número de LEDs de la tira, pin de datos (18) y limitador de corriente a 1500 mA.
 3. *Config → Sync Interfaces → Realtime*: activa **Receive UDP realtime** (puerto 21324, el de serie).
 4. El brillo general se ajusta con el control de brillo de WLED.
 
