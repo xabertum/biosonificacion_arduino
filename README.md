@@ -61,7 +61,8 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 ## Fases
 
 - [x] v1: sensor 555 → notas MIDI
-- Monitor en tiempo real: abre `web/monitor.html` en Chrome o Edge y pulsa "Conectar Arduino"
+- Monitor en tiempo real: abre `web/monitor.html` en Chrome o Edge y pulsa "Conectar Arduino". La etiqueta de arriba dice qué versión tiene cargada la placa, y la pestaña "Qué hace cada script" explica en qué se diferencian
+- Para cargar los sketches desde el monitor, ábrelo con `web/Abrir monitor.bat` (Windows; necesita Python y `arduino-cli` con el núcleo megaAVR) y pulsa "Cargar en la placa" en la tarjeta de cada versión
 - Guía de montaje interactiva: `docs/guia-montaje.html` (ábrela en el navegador)
 - `biosonificacion_v2`: el tono sigue a la frecuencia del 555 (más frecuencia = nota más aguda)
 - `biosonificacion_v3`: como la v2 pero con rango fijo de frecuencias (F_MIN = Do3, F_MAX = Do5)
