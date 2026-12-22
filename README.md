@@ -68,6 +68,7 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 - `biosonificacion_v4`: la nota es la frecuencia real de la planta × 2^octavas (octavas automáticas entre Do4 y Do5), afinada con pitch bend. En Ableton, Pitch Bend Range del instrumento = 2 semitonos.
 - `biosonificacion_v5`: la v4 + tira LED por WiFi (ver abajo)
 - `biosonificacion_v6`: las notas de la v1 (cambios bruscos de la planta, umbral ajustable) + tira LED. Cada nota lanza una onda con su color; cuanto más fuerte es el cambio, más brillante. Se configura igual que la v5 (WiFi, IP de WLED y número de LEDs)
+- `biosonificacion_v7`: la música de la v2 (el tono sigue a la frecuencia dentro de un rango que se adapta solo) + las luces de la v6. Se configura igual que la v5
 - [ ] Ajuste fino con la planta real
 - [x] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2) — `biosonificacion_v5`
 
