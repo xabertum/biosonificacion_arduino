@@ -30,10 +30,11 @@
 
   Necesita:
     - Librería WiFiNINA (Gestor de librerías del IDE).
-    - Un archivo arduino_secrets.h con tu WiFi (copia arduino_secrets_ejemplo.h).
     - En WLED: Config -> Sync Interfaces -> Realtime -> "Receive UDP realtime"
       activado (puerto 21324, el de serie) y el número de LEDs correcto.
-    - IP_WLED = la IP del ESP32 (la ves en la app de WLED o en Config -> WiFi).
+    - El ESP32 con su propia red WLED-AP encendida (así viene de fábrica si no le pones
+      ninguna WiFi). La UNO se conecta a ella, sin router. Para ir por la WiFi de casa,
+      mira RED_DEL_ESP32 más abajo.
 
   Conexiones de la UNO: las mismas que la v1 (555 pin 3 -> D2, MIDI por D1/TX).
   Monitor serie (115200): periodo_us,centro_us,posicion,nota
@@ -44,11 +45,27 @@
 #include <WiFiNINA.h>
 #include <WiFiUdp.h>
 
-#if __has_include("arduino_secrets.h")
-  #include "arduino_secrets.h"
+// ---------------- Conexión con el ESP32 ----------------
+// 1 = directa: la UNO se une a la red que crea el propio ESP32. No hace falta router.
+// 0 = por la WiFi de casa: usa arduino_secrets.h y la IP que el router dé al ESP32.
+#define RED_DEL_ESP32 1
+
+#if RED_DEL_ESP32
+  // Nombre y clave que trae WLED de fábrica. Si los cambias en WLED (Config -> WiFi Setup),
+  // cámbialos también aquí. La IP del ESP32 en su propia red es siempre esta.
+  const char WIFI_NOMBRE[] = "WLED-AP";
+  const char WIFI_CLAVE[]  = "wled1234";
+  IPAddress  IP_WLED(4, 3, 2, 1);
 #else
-  #warning "Falta arduino_secrets.h: copia arduino_secrets_ejemplo.h y pon tu WiFi"
-  #include "arduino_secrets_ejemplo.h"
+  #if __has_include("arduino_secrets.h")
+    #include "arduino_secrets.h"
+  #else
+    #warning "Falta arduino_secrets.h: copia arduino_secrets_ejemplo.h y pon tu WiFi"
+    #include "arduino_secrets_ejemplo.h"
+  #endif
+  const char WIFI_NOMBRE[] = SECRET_SSID;
+  const char WIFI_CLAVE[]  = SECRET_PASS;
+  IPAddress  IP_WLED(192, 168, 1, 51);     // la ves en la app de WLED; fíjala en el router
 #endif
 
 // ---------------- Ajustes de música (igual que la v2) ----------------
@@ -78,7 +95,6 @@ const uint16_t MS_SIN_PULSOS    = 2000;   // sin pulsos durante este tiempo = pl
 
 // ---------------- Ajustes de luz ----------------
 const bool     USAR_LUCES       = true;
-IPAddress      IP_WLED(192, 168, 1, 51);  // IP del ESP32 con WLED (fíjala en el router)
 const uint16_t PUERTO_WLED      = 21324;  // puerto UDP realtime de WLED (el de serie)
 const uint8_t  TIMEOUT_WLED     = 2;      // s sin datos hasta que WLED vuelve a su efecto
 const uint16_t NUM_LEDS         = 60;     // LEDs de la tira. Igual que en WLED. Máx. 490
@@ -218,10 +234,10 @@ void conectarWifi() {
   if (WiFi.status() == WL_NO_MODULE) {
     Serial.println(F("# luces: no se encuentra el módulo WiFi de la placa"));
   } else {
-    Serial.print(F("# luces: conectando a la WiFi ")); Serial.println(SECRET_SSID);
+    Serial.print(F("# luces: conectando a la WiFi ")); Serial.println(WIFI_NOMBRE);
     apagarTodasLasNotas();                        // WiFi.begin bloquea: que no se quede ninguna colgada
     WiFi.setTimeout(MS_CONECTAR_WIFI);
-    WiFi.begin(SECRET_SSID, SECRET_PASS);
+    WiFi.begin(WIFI_NOMBRE, WIFI_CLAVE);
     wifiOk = (WiFi.status() == WL_CONNECTED);
   }
   if (wifiOk) {

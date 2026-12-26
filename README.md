@@ -67,14 +67,14 @@ Ajustes principales en el sketch: `UMBRAL_Z` (sensibilidad), `MS_ENTRE_NOTAS` (d
 - `biosonificacion_v3`: como la v2 pero con rango fijo de frecuencias (F_MIN = Do3, F_MAX = Do5)
 - `biosonificacion_v4`: la nota es la frecuencia real de la planta × 2^octavas (octavas automáticas entre Do4 y Do5), afinada con pitch bend. En Ableton, Pitch Bend Range del instrumento = 2 semitonos.
 - `biosonificacion_v5`: la v4 + tira LED por WiFi (ver abajo)
-- `biosonificacion_v6`: las notas de la v1 (cambios bruscos de la planta, umbral ajustable) + tira LED. Cada nota lanza una onda con su color; cuanto más fuerte es el cambio, más brillante. Se configura igual que la v5 (WiFi, IP de WLED y número de LEDs)
+- `biosonificacion_v6`: las notas de la v1 (cambios bruscos de la planta, umbral ajustable) + tira LED. Cada nota lanza una onda con su color; cuanto más fuerte es el cambio, más brillante. Se configura igual que la v5
 - `biosonificacion_v7`: la música de la v2 (el tono sigue a la frecuencia dentro de un rango que se adapta solo) + las luces de la v6. Se configura igual que la v5
 - [ ] Ajuste fino con la planta real
 - [x] Fase 2: luces WLED sincronizadas (UDP desde la UNO WiFi Rev2) — `biosonificacion_v5`
 
 ## Fase 2: tira LED (v5)
 
-La UNO WiFi Rev2 dibuja la animación y la manda por WiFi al ESP32 con WLED (protocolo UDP realtime *DRGB*, puerto 21324). La música es la misma que en la v4.
+La UNO WiFi Rev2 dibuja la animación y la manda por WiFi al ESP32 con WLED (protocolo UDP realtime *DRGB*, puerto 21324). Las dos placas se hablan directamente, por la red que crea el propio ESP32: no hace falta router. La música es la misma que en la v4.
 
 | Qué ves | Qué significa |
 |---|---|
@@ -83,7 +83,7 @@ La UNO WiFi Rev2 dibuja la animación y la manda por WiFi al ESP32 con WLED (pro
 | Oleaje que recorre la tira | Más rápido cuanto más cambia la frecuencia de la planta |
 | Tira casi apagada | El 555 no da pulsos (planta desconectada) |
 
-Si la UNO deja de mandar datos, WLED vuelve a su efecto normal a los 2 s. Si no hay WiFi, la música sigue igual (reintenta cada 30 s; en cada intento la nota se queda quieta unos segundos).
+Si la UNO deja de mandar datos, WLED vuelve a su efecto normal a los 2 s. Si la UNO no encuentra al ESP32, la música sigue igual (reintenta cada 30 s; en cada intento la nota se queda quieta unos segundos).
 
 ### Montaje de la tira
 
@@ -98,7 +98,7 @@ Mide la polaridad antes de conectar la tira: al revés se pueden quemar los LEDs
 
 ### WLED (en el ESP32)
 
-1. Conecta WLED a la misma WiFi de 2,4 GHz que la UNO y apunta su IP (app de WLED o *Config → WiFi Setup*). Mejor fíjala en el router.
+1. Deja WLED sin ninguna WiFi configurada: así crea siempre su propia red, **WLED-AP** (clave de fábrica `wled1234`). Para abrir WLED, conecta el móvil a esa red y entra en `http://4.3.2.1`. Si cambias el nombre o la clave, cámbialos también en el sketch.
 2. *Config → LED Preferences*: número de LEDs de la tira, pin de datos (18) y limitador de corriente a 1500 mA.
 3. *Config → Sync Interfaces → Realtime*: activa **Receive UDP realtime** (puerto 21324, el de serie).
 4. El brillo general se ajusta con el control de brillo de WLED.
@@ -106,8 +106,8 @@ Mide la polaridad antes de conectar la tira: al revés se pueden quemar los LEDs
 ### Arduino
 
 1. *Gestor de librerías* → instala **WiFiNINA**.
-2. En `biosonificacion_v5/` copia `arduino_secrets_ejemplo.h` como `arduino_secrets.h` y pon tu WiFi. Ese archivo no se sube al repositorio.
-3. En el sketch cambia `IP_WLED` por la IP del ESP32 y `NUM_LEDS` por los LEDs de la tira (igual que en WLED).
-4. Carga el sketch. En el monitor serie verás cada 5 s una línea `# luces: 30 fps a 192.168.…`.
+2. En el sketch pon en `NUM_LEDS` los LEDs de la tira (igual que en WLED).
+3. Solo si prefieres ir por la WiFi de casa: `RED_DEL_ESP32 0`, copia `arduino_secrets_ejemplo.h` como `arduino_secrets.h` con tu WiFi (no se sube al repositorio), conecta WLED a esa misma red y pon su IP en `IP_WLED`. El router no debe aislar los equipos entre sí.
+4. Carga el sketch. En el monitor serie verás cada 5 s una línea `# luces: 30 fps a 4.3.2.1`.
 
 Ajustes de luz en el sketch: `BRILLO_FONDO`, `OLEAJE`, `VEL_ONDA`, `ANCHO_ONDA`, `CAIDA_ONDA`, `FPS`.
