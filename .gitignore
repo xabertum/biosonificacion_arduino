@@ -1,2 +1,5 @@
 .DS_Store
 build/
+
+# Claves WiFi locales
+arduino_secrets.h
